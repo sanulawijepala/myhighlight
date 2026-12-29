@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v3.0)
+   ONLY YOU — main.js (v3.0 with all fixes)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -433,6 +433,7 @@ $('#mute').addEventListener('click', () => {
 
 /* ---------- 12. TYPEWRITER ---------- */
 async function typeText(el, text, speed = 24) {
+  if (!el) return;
   for (let i = 0; i < text.length; i++) {
     el.textContent += text[i];
     if (text[i] !== ' ' && text[i] !== '\n') {
@@ -633,10 +634,14 @@ async function startJourney() {
   $('#replay').addEventListener('click', () => location.reload());
 }
 
-/* ---------- 15. SPARKLES ---------- */
+/* ---------- 15. SPARKLES (defensive) ---------- */
 function buildSparkles() {
   const container = $('#sparkles');
-  if (!container || container.dataset.built) return;
+  if (!container) {
+    console.warn('⚠ #sparkles not found — skipping sparkle build');
+    return;
+  }
+  if (container.dataset.built) return;
   container.dataset.built = '1';
   const count = isMobile ? 40 : 90;
   const colors = ['#fff', '#ffd27a', '#ff5fa2', '#a05fff', '#5fd4ff'];
@@ -693,12 +698,14 @@ function spawnFireworksLoop() {
 }
 
 /* ---------- 17. KICK OFF ---------- */
-envelope.addEventListener('click', startJourney);
-envelope.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    startJourney();
-  }
-});
+if (envelope) {
+  envelope.addEventListener('click', startJourney);
+  envelope.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startJourney();
+    }
+  });
+}
 
 console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
