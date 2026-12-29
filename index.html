@@ -43,7 +43,17 @@
           <div class="env-seal"><span>♥</span></div>
         </div>
       </div>
-      <p class="hint"><span class="hint-dot"></span> tap to open</p>
+
+      <!-- Secret code input -->
+      <form id="codeForm" class="code-form" autocomplete="off">
+        <input id="codeInput" type="text" class="code-input"
+               placeholder="whisper the secret…" aria-label="Secret code" />
+        <button type="submit" class="code-btn" aria-label="Unlock">
+          unlock
+        </button>
+      </form>
+      <p id="codeMsg" class="code-msg"></p>
+      <p class="hint"><span class="hint-dot"></span> enter the secret to open</p>
     </div>
   </section>
 
