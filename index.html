@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>For You 💫</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- WebGL canvas (Acts 2 & 4) -->
+  <canvas id="scene"></canvas>
+
+  <!-- Cinematic vignette + grain -->
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <!-- ACT 1 — The Letter -->
+  <section id="act-envelope" class="overlay">
+    <div class="envelope-wrap">
+      <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open letter">
+        <div class="env-shadow"></div>
+        <div class="env-body">
+          <div class="env-back"></div>
+          <div class="env-letter">
+            <span class="letter-line">a letter for you…</span>
+          </div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <div class="env-seal"><span>♥</span></div>
+        </div>
+      </div>
+      <p class="hint"><span class="hint-dot"></span> tap to open</p>
+    </div>
+  </section>
+
+  <!-- ACT 3 — Highlights + Error -->
+  <section id="act-highlights" class="overlay hidden">
+    <div class="highlights-head">
+      <p class="kicker">YEAR IN REVIEW</p>
+      <h2 class="title">Highlights of 2026</h2>
+    </div>
+    <div class="cards" id="cards"></div>
+
+    <div id="terminal" class="terminal hidden">
+      <div class="terminal-bar">
+        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        <span class="terminal-title">system.exe — memory_scan</span>
+      </div>
+      <pre id="terminal-text"></pre>
+      <span class="cursor" id="cursor">▊</span>
+    </div>
+  </section>
+
+  <!-- ACT 4 — Finale -->
+  <section id="act-finale" class="overlay hidden">
+    <p class="finale-kicker">2027</p>
+    <h1 class="finale-text" id="finale-text"></h1>
+    <p class="finale-sub" id="finale-sub"></p>
+    <button id="replay" class="replay">↺ replay the journey</button>
+  </section>
+
+  <!-- Audio toggle -->
+  <button id="mute" class="mute" aria-label="Toggle sound">🔊</button>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
