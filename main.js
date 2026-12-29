@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v4.1 popup gate)
+   ONLY YOU — main.js (v5.0 — locked envelope, popup gate)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -446,24 +446,31 @@ async function typeText(el, text, speed = 24) {
 }
 
 /* ---------- 13. DOM ---------- */
-const actEnvelope   = $('#act-envelope');
-const actHighlights = $('#act-highlights');
-const actFinale     = $('#act-finale');
-const envelope      = $('#envelope');
-const terminal      = $('#terminal');
-const terminalText  = $('#terminal-text');
-const codePopup     = $('#codePopup');
+const actEnvelope    = $('#act-envelope');
+const actHighlights  = $('#act-highlights');
+const actFinale      = $('#act-finale');
+const envelope       = $('#envelope');
+const terminal       = $('#terminal');
+const terminalText   = $('#terminal-text');
+const codePopup      = $('#codePopup');
 const codePopupClose = $('#codePopupClose');
-const codePopupCard = document.querySelector('.code-popup-card');
-const codeForm      = $('#codeForm');
-const codeInput     = $('#codeInput');
-const codeMsg       = $('#codeMsg');
+const codePopupCard  = document.querySelector('.code-popup-card');
+const codeForm       = $('#codeForm');
+const codeInput      = $('#codeInput');
+const codeMsg        = $('#codeMsg');
 
 /* ---------- 14. JOURNEY ---------- */
 let started = false;
 
 async function startJourney() {
   if (started) return;
+
+  // 🔒 HARD GUARD — refuse to start if envelope is still locked
+  if (envelope && envelope.classList.contains('locked')) {
+    console.warn('🔒 still locked — enter the secret first');
+    return;
+  }
+
   started = true;
   document.body.classList.add('cinematic');
 
@@ -705,7 +712,7 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. POPUP CODE GATE ---------- */
+/* ---------- 17. POPUP CODE GATE (hard lock) ---------- */
 function openPopup() {
   if (!codePopup || started) return;
   codePopup.classList.remove('hidden');
@@ -729,6 +736,10 @@ function tryUnlock() {
     codeMsg.style.color = '#ffd27a';
     playTone({ freq: 880, duration: 0.3, type: 'sine', gain: 0.08 });
     playTone({ freq: 1320, duration: 0.4, type: 'sine', gain: 0.06 });
+
+    // 🔓 Remove the CSS lock guard from the envelope
+    if (envelope) envelope.classList.remove('locked');
+
     setTimeout(() => {
       closePopup();
       startJourney();
@@ -746,12 +757,16 @@ function tryUnlock() {
   }
 }
 
-/* Wire up envelope → open popup */
+/* Envelope tap → ONLY open the popup (never the envelope itself) */
 if (envelope) {
-  envelope.addEventListener('click', openPopup);
+  envelope.addEventListener('click', () => {
+    if (started) return;
+    openPopup();
+  });
   envelope.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      if (started) return;
       openPopup();
     }
   });
@@ -780,4 +795,4 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-console.log('%c✨ ONLY YOU — press the envelope to enter the secret', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
+console.log('%c🔒 ONLY YOU — press the envelope, enter the secret to unlock', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
