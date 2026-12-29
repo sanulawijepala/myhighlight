@@ -27,10 +27,10 @@
   <div class="grain"></div>
   <div class="chromatic" id="chromatic"></div>
 
-  <!-- ACT 1 — Envelope (starts LOCKED) -->
+  <!-- ACT 1 — Envelope -->
   <section id="act-envelope" class="overlay">
     <div class="envelope-wrap">
-      <div class="envelope locked" id="envelope" role="button" tabindex="0" aria-label="Open letter">
+      <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open letter">
         <div class="env-glow"></div>
         <div class="env-shadow"></div>
         <div class="env-body">
@@ -46,21 +46,6 @@
       <p class="hint"><span class="hint-dot"></span> tap to open</p>
     </div>
   </section>
-
-  <!-- CODE POPUP (hidden until envelope tapped) -->
-  <div id="codePopup" class="code-popup hidden" role="dialog" aria-modal="true" aria-labelledby="codePopupTitle">
-    <div class="code-popup-card">
-      <button class="code-popup-close" id="codePopupClose" aria-label="Close">×</button>
-      <p class="code-popup-eyebrow">SECRET REQUIRED</p>
-      <h2 class="code-popup-title" id="codePopupTitle">whisper the secret</h2>
-      <form id="codeForm" class="code-form" autocomplete="off">
-        <input id="codeInput" type="text" class="code-input"
-               placeholder="enter code…" aria-label="Secret code" />
-        <button type="submit" class="code-btn">unlock</button>
-      </form>
-      <p id="codeMsg" class="code-msg"></p>
-    </div>
-  </div>
 
   <!-- ACT 3 — Control Panel + ONLY YOU reveal -->
   <section id="act-highlights" class="overlay hidden">
