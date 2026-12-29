@@ -1,60 +1,75 @@
 /* ============================================================
-   ONLY YOU — main.js (v6.1 — click listener attached first)
+   ONLY YOU — main.js (full animations, working CDN)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import gsap from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm';
 
-/* ---------- 0. UTILITIES + ERROR TOAST ---------- */
+/* ---------- 0. UTILITIES ---------- */
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const isMobile = matchMedia('(max-width: 640px)').matches;
 
 function showError(msg) {
   const el = document.createElement('div');
-  el.style.cssText = `
-    position:fixed;bottom:10px;left:10px;z-index:99999;
-    background:rgba(60,0,0,0.92);color:#ffb3b3;padding:10px 14px;
-    font:12px/1.4 monospace;border-radius:8px;max-width:90vw;
-    border:1px solid #a33;`;
+  el.style.cssText =
+    'position:fixed;bottom:10px;left:10px;z-index:99999;' +
+    'background:rgba(60,0,0,0.92);color:#ffb3b3;padding:10px 14px;' +
+    'font:12px/1.4 monospace;border-radius:8px;max-width:90vw;border:1px solid #a33;';
   el.textContent = '⚠ ' + msg;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 8000);
 }
-window.addEventListener('error', (e) => showError(e.message || 'Unknown error'));
+window.addEventListener('error', (e) => showError(e.message || 'error'));
 window.addEventListener('unhandledrejection', (e) => showError(String(e.reason)));
 
-/* ============================================================
-   ⚡ ATTACH CLICK LISTENER IMMEDIATELY — before any heavy code
-   ============================================================ */
-const envelopeEl = document.getElementById('envelope');
-let started = false;
-let startJourneyFn = null;
+console.log('🟢 main.js running');
 
-if (envelopeEl) {
-  const trigger = () => {
-    if (started) return;
-    if (startJourneyFn) {
-      startJourneyFn();
-    } else {
-      console.warn('⏳ startJourney not ready yet — try again in a moment');
+/* ---------- tween (built-in, no GSAP) ---------- */
+function tween(obj, target, opts) {
+  const duration = (opts && opts.duration ? opts.duration : 1) * 1000;
+  const onComplete = opts && opts.onComplete;
+  const start = performance.now();
+  const initial = {};
+  for (const k in target) initial[k] = obj[k];
+  function frame(now) {
+    const p = Math.min((now - start) / duration, 1);
+    const e = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
+    for (const k in target) {
+      if (typeof target[k] === 'number') {
+        obj[k] = initial[k] + (target[k] - initial[k]) * e;
+      } else {
+        obj[k] = p < 1 ? initial[k] : target[k];
+      }
     }
-  };
-  envelopeEl.addEventListener('click', trigger);
-  envelopeEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      trigger();
-    }
-  });
-  console.log('✅ Envelope click listener attached');
-} else {
-  console.error('❌ #envelope element not found in DOM');
+    if (p < 1) requestAnimationFrame(frame);
+    else if (onComplete) onComplete();
+  }
+  requestAnimationFrame(frame);
 }
 
-/* ---------- 1. THREE SETUP ---------- */
+/* ---------- 1. ATTACH CLICK LISTENER FIRST ---------- */
+const envelopeEl = document.getElementById('envelope');
+let started = false;
+let startJourneyRef = null;
+
+if (envelopeEl) {
+  const onTap = () => {
+    if (started) return;
+    if (typeof startJourneyRef === 'function') startJourneyRef();
+    else console.warn('⏳ journey not ready yet');
+  };
+  envelopeEl.addEventListener('click', onTap);
+  envelopeEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); }
+  });
+  console.log('✅ envelope click listener attached');
+} else {
+  console.error('❌ #envelope not found');
+}
+
+/* ---------- 2. THREE SETUP ---------- */
 const canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -75,7 +90,9 @@ composer.addPass(new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight), 1.5, 0.75, 0.12
 ));
 
-/* ---------- 2. STARFIELD ---------- */
+console.log('✅ Three.js scene ready');
+
+/* ---------- 3. STARFIELD ---------- */
 const starCount = isMobile ? 3000 : 9000;
 const starGeo = new THREE.BufferGeometry();
 const starPos = new Float32Array(starCount * 3);
@@ -102,40 +119,6 @@ const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
   blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
 }));
 scene.add(stars);
-
-/* ---------- 3. NEBULA SPRITES ---------- */
-const nebulaCanvas = document.createElement('canvas');
-nebulaCanvas.width = 256; nebulaCanvas.height = 256;
-const nctx = nebulaCanvas.getContext('2d');
-const nGrad = nctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-nGrad.addColorStop(0, 'rgba(255,255,255,0.8)');
-nGrad.addColorStop(0.4, 'rgba(160,95,255,0.3)');
-nGrad.addColorStop(1, 'rgba(0,0,0,0)');
-nctx.fillStyle = nGrad;
-nctx.fillRect(0, 0, 256, 256);
-const nebulaTex = new THREE.CanvasTexture(nebulaCanvas);
-
-const nebulae = [];
-const nebColors = [0xa05fff, 0x5fd4ff, 0xff5fa2, 0xffd27a];
-for (let i = 0; i < 8; i++) {
-  const mat = new THREE.SpriteMaterial({
-    map: nebulaTex,
-    color: nebColors[i % nebColors.length],
-    transparent: true,
-    opacity: 0.35,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const sprite = new THREE.Sprite(mat);
-  sprite.position.set(
-    (Math.random() - 0.5) * 1600,
-    (Math.random() - 0.5) * 900,
-    -600 - Math.random() * 1200
-  );
-  sprite.scale.setScalar(400 + Math.random() * 600);
-  scene.add(sprite);
-  nebulae.push(sprite);
-}
 
 /* ---------- 4. GALAXY ---------- */
 const galaxyGroup = new THREE.Group();
@@ -351,13 +334,6 @@ function animate() {
   stars.rotation.y = t * 0.008;
   stars.rotation.x = Math.sin(t * 0.1) * 0.02;
 
-  for (let i = 0; i < nebulae.length; i++) {
-    const n = nebulae[i];
-    n.position.x += Math.sin(t * 0.2 + i) * 0.15;
-    n.position.y += Math.cos(t * 0.15 + i) * 0.1;
-    n.material.opacity = 0.25 + Math.sin(t * 0.5 + i) * 0.12;
-  }
-
   if (galaxyGroup.visible) galaxy.rotation.z = t * 0.08;
 
   if (tunnelActive) {
@@ -454,9 +430,10 @@ function playBoom() {
   } catch (e) {}
 }
 
-$('#mute').addEventListener('click', () => {
+const muteBtn = $('#mute');
+if (muteBtn) muteBtn.addEventListener('click', () => {
   muted = !muted;
-  $('#mute').textContent = muted ? '🔇' : '🔊';
+  muteBtn.textContent = muted ? '🔇' : '🔊';
 });
 
 /* ---------- 12. TYPEWRITER ---------- */
@@ -484,6 +461,7 @@ async function startJourney() {
   if (started) return;
   started = true;
   document.body.classList.add('cinematic');
+  console.log('🚀 journey started');
 
   playTone({ freq: 880, duration: 0.3, type: 'sine', gain: 0.08 });
   playTone({ freq: 1320, duration: 0.4, type: 'sine', gain: 0.06 });
@@ -492,39 +470,37 @@ async function startJourney() {
   await wait(900);
 
   /* ===== ACT 2: COSMIC PULLBACK ===== */
-  $('#chromatic').classList.add('flash');
-  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  const chrom = $('#chromatic');
+  if (chrom) {
+    chrom.classList.add('flash');
+    setTimeout(() => chrom.classList.remove('flash'), 700);
+  }
 
-  gsap.to(actEnvelope, {
-    opacity: 0, duration: 1.2, ease: 'power2.inOut',
-    onComplete: () => actEnvelope.classList.add('hidden'),
-  });
+  tween(actEnvelope, { opacity: 0, duration: 1.2,
+    onComplete: () => actEnvelope.classList.add('hidden') });
 
   galaxyGroup.visible = true;
   galaxyGroup.position.set(0, 0, -1400);
   galaxyGroup.scale.setScalar(0.01);
 
-  gsap.to(camera.position, { z: 1600, duration: 7, ease: 'power3.inOut' });
-  gsap.to(galaxyGroup.position, { z: -300, duration: 7, ease: 'power2.inOut' });
-  gsap.to(galaxyGroup.scale, { x: 1, y: 1, z: 1, duration: 7, ease: 'power2.inOut' });
-  gsap.to(galaxyGroup.rotation, { x: 0.2, z: Math.PI * 0.7, duration: 7, ease: 'power2.inOut' });
+  tween(camera.position, { z: 1600, duration: 7 });
+  tween(galaxyGroup.position, { z: -300, duration: 7 });
+  tween(galaxyGroup.scale, { x: 1, y: 1, z: 1, duration: 7 });
+  tween(galaxyGroup.rotation, { x: 0.2, z: Math.PI * 0.7, duration: 7 });
 
   playWhoosh();
   shake(2);
   await wait(3000);
 
   /* ===== ACT 3: CONTROL PANEL ===== */
-  gsap.to(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.8, ease: 'power2.in' });
-  gsap.to(camera.position, {
-    z: 60, duration: 3.2, ease: 'power2.inOut',
-    onComplete: () => { galaxyGroup.visible = false; },
-  });
+  tween(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.8 });
+  tween(camera.position, { z: 60, duration: 3.2,
+    onComplete: () => { galaxyGroup.visible = false; } });
 
   await wait(1400);
 
   actHighlights.classList.remove('hidden');
   actHighlights.style.opacity = 1;
-
   await wait(900);
 
   terminal.classList.remove('hidden');
@@ -542,8 +518,7 @@ async function startJourney() {
   terminal.classList.add('error');
   playBoom();
   shake(4);
-  $('#chromatic').classList.add('flash');
-  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
   await wait(1000);
 
   await typeText(terminalText, '> retrying...\n', 40);
@@ -567,7 +542,6 @@ async function startJourney() {
 
   await wait(1100);
 
-  /* Big "ONLY YOU!" reveal */
   const youReveal = $('#you-reveal');
   terminal.classList.add('hidden');
   youReveal.classList.remove('hidden');
@@ -575,8 +549,7 @@ async function startJourney() {
   playTone({ freq: 1040, duration: 0.7, type: 'sine', gain: 0.07 });
   playBoom();
   shake(5);
-  $('#chromatic').classList.add('flash');
-  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
 
   spawnRing(new THREE.Vector3(0, 0, 0), 0xff5fa2);
   await wait(200);
@@ -587,10 +560,8 @@ async function startJourney() {
   await wait(3400);
 
   /* ===== ACT 4: TUNNEL ===== */
-  gsap.to(actHighlights, {
-    opacity: 0, duration: 1.2, ease: 'power2.inOut',
-    onComplete: () => actHighlights.classList.add('hidden'),
-  });
+  tween(actHighlights, { opacity: 0, duration: 1.2,
+    onComplete: () => actHighlights.classList.add('hidden') });
 
   await wait(600);
 
@@ -598,7 +569,7 @@ async function startJourney() {
   tunnelActive = true;
   playWhoosh();
   shake(2);
-  gsap.to(camera.position, { z: 300, duration: 1.8, ease: 'power2.in' });
+  tween(camera.position, { z: 300, duration: 1.8 });
 
   for (let i = 0; i < 3; i++) {
     await wait(1200);
@@ -607,11 +578,8 @@ async function startJourney() {
   await wait(1400);
 
   tunnelActive = false;
-  gsap.to(tunnel.material, {
-    opacity: 0, duration: 1.5, ease: 'power2.in',
-    onComplete: () => { tunnel.visible = false; },
-  });
-  gsap.to(camera.position, { z: 60, duration: 1.5, ease: 'power2.out' });
+  tunnel.visible = false;
+  tween(camera.position, { z: 60, duration: 1.5 });
 
   await wait(1500);
 
@@ -621,8 +589,7 @@ async function startJourney() {
 
   buildSparkles();
 
-  $('#chromatic').classList.add('flash');
-  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
   playBoom();
   shake(6);
 
@@ -660,16 +627,10 @@ async function startJourney() {
   $('#replay').addEventListener('click', () => location.reload());
 }
 
-/* Give the early click listener a handle to the real function */
-startJourneyFn = startJourney;
-
 /* ---------- 15. SPARKLES ---------- */
 function buildSparkles() {
   const container = $('#sparkles');
-  if (!container) {
-    console.warn('⚠ #sparkles not found — skipping sparkle build');
-    return;
-  }
+  if (!container) return;
   if (container.dataset.built) return;
   container.dataset.built = '1';
   const count = isMobile ? 40 : 90;
@@ -726,5 +687,7 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. READY ---------- */
-console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
+/* ---------- 17. GIVE EARLY LISTENER THE REAL FUNCTION ---------- */
+startJourneyRef = startJourney;
+
+console.log('%c✨ ONLY YOU — click the envelope', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
