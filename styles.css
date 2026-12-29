@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — styles.css (clean rebuild)
+   ONLY YOU — styles
    ============================================================ */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -23,7 +23,6 @@ html, body {
 
 #scene { position: fixed; inset: 0; z-index: 0; display: block; }
 
-/* ---------- Cinematic overlays ---------- */
 .letterbox {
   position: fixed; left: 0; width: 100%; height: 6vh;
   z-index: 4; background: #000; pointer-events: none;
@@ -49,10 +48,10 @@ body.cinematic .letterbox { height: 9vh; }
   mix-blend-mode: overlay;
 }
 @keyframes grainShift {
-  0%   { transform: translate(0, 0); }
-  25%  { transform: translate(-3%, 2%); }
-  50%  { transform: translate(2%, -3%); }
-  75%  { transform: translate(-2%, -2%); }
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-2%, -2%); }
   100% { transform: translate(3%, 2%); }
 }
 
@@ -70,24 +69,13 @@ body.cinematic .letterbox { height: 9vh; }
   100% { opacity: 0; }
 }
 
-/* ============================================================
-   OVERLAYS — hidden state now REALLY hides
-   ============================================================ */
 .overlay {
   position: fixed; inset: 0; z-index: 5;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1);
-  opacity: 1;
+  transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.overlay.hidden {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;   /* extra safety: fully removed from paint */
-}
-.overlay.hidden * {
-  pointer-events: none;
-}
+.overlay.hidden { opacity: 0; pointer-events: none; }
 
 /* ============================================================
    ACT 1 — ENVELOPE
@@ -98,14 +86,11 @@ body.cinematic .letterbox { height: 9vh; }
 }
 
 .envelope {
-  position: relative;
-  width: 320px; height: 210px;
-  cursor: pointer;
-  transform-style: preserve-3d;
+  position: relative; width: 320px; height: 210px;
+  cursor: pointer; transform-style: preserve-3d;
   transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   animation: envelopeFloat 6s ease-in-out infinite;
   will-change: transform;
-  z-index: 10;
 }
 @keyframes envelopeFloat {
   0%, 100% { transform: translateY(0) rotateX(0) rotateZ(0); }
@@ -247,7 +232,7 @@ body.cinematic .letterbox { height: 9vh; }
 }
 
 /* ============================================================
-   ACT 3 — TERMINAL + ONLY YOU
+   ACT 3 — CONTROL PANEL + ONLY YOU
    ============================================================ */
 #act-highlights { padding: 4vh 2rem; }
 
@@ -271,7 +256,6 @@ body.cinematic .letterbox { height: 9vh; }
   from { opacity: 0; transform: translateY(40px) scale(0.95); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
-/* Real hide */
 .terminal.hidden { display: none; }
 
 .terminal-bar {
@@ -316,13 +300,11 @@ body.cinematic .letterbox { height: 9vh; }
   80% { transform: translate(2px, -2px); }
 }
 
-/* ONLY YOU reveal — absolutely covers panel-wrap; hidden uses display: none */
 .you-reveal {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  gap: 1.2rem;
-  pointer-events: none;
+  gap: 1.2rem; pointer-events: none;
   background: radial-gradient(ellipse at center,
     rgba(255, 95, 162, 0.22), transparent 65%);
   animation: youBg 1.4s ease-out;
@@ -543,9 +525,6 @@ body.cinematic .letterbox { height: 9vh; }
   box-shadow: 0 0 30px rgba(160, 95, 255, 0.5);
 }
 
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
 @media (max-width: 640px) {
   .envelope { width: 260px; height: 170px; }
   .env-letter { left: 8%; right: 8%; top: 12%; height: 76%; }
