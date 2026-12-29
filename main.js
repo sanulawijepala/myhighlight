@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v3.0 with all fixes)
+   ONLY YOU — main.js (clean, no dead card code)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -634,7 +634,7 @@ async function startJourney() {
   $('#replay').addEventListener('click', () => location.reload());
 }
 
-/* ---------- 15. SPARKLES (defensive) ---------- */
+/* ---------- 15. SPARKLES ---------- */
 function buildSparkles() {
   const container = $('#sparkles');
   if (!container) {
