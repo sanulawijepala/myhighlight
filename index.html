@@ -49,32 +49,31 @@
     </div>
   </section>
 
-  <!-- ACT 3 — Highlights + Error -->
+  <!-- ACT 3 — Control Panel + ONLY YOU reveal -->
   <section id="act-highlights" class="overlay hidden">
-    <div class="highlights-head">
-      <p class="kicker">YEAR IN REVIEW</p>
-      <h2 class="title">Highlights of 2026</h2>
-    </div>
-    <div class="cards" id="cards"></div>
-
-    <div id="terminal" class="terminal hidden">
-      <div class="terminal-bar">
-        <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
-        <span class="terminal-title">system.exe — memory_scan</span>
+    <div class="panel-wrap">
+      <div id="terminal" class="terminal hidden">
+        <div class="terminal-bar">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+          <span class="terminal-title">system.exe — memory_scan</span>
+        </div>
+        <pre id="terminal-text"></pre>
+        <span class="cursor" id="cursor">▊</span>
       </div>
-      <pre id="terminal-text"></pre>
-      <span class="cursor" id="cursor">▊</span>
-    </div>
 
-    <div id="you-reveal" class="you-reveal hidden">
-      <p class="you-pre">my only highlight of 2026</p>
-      <h2 class="you-word">ONLY YOU<span class="you-bang">!</span></h2>
-      <p class="you-post">❤</p>
+      <div id="you-reveal" class="you-reveal hidden">
+        <p class="you-pre">my only highlight of 2026</p>
+        <h2 class="you-word">ONLY YOU<span class="you-bang">!</span></h2>
+        <p class="you-post">❤</p>
+      </div>
     </div>
   </section>
 
   <!-- ACT 4 — Finale -->
   <section id="act-finale" class="overlay hidden">
+    <div class="sparkles" id="sparkles"></div>
     <p class="finale-kicker">2027</p>
     <h1 class="finale-text" id="finale-text"></h1>
     <p class="finale-sub" id="finale-sub"></p>
