@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v2.0 cinematic)
+   ONLY YOU — main.js (v3.0)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -43,11 +43,9 @@ camera.position.set(0, 0, 60);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(
-  new THREE.Vector2(innerWidth, innerHeight),
-  1.5, 0.75, 0.12
-);
-composer.addPass(bloom);
+composer.addPass(new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight), 1.5, 0.75, 0.12
+));
 
 /* ---------- 2. STARFIELD ---------- */
 const starCount = isMobile ? 3000 : 9000;
@@ -77,15 +75,15 @@ const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
 }));
 scene.add(stars);
 
-/* ---------- 3. NEBULA CLOUDS (billboard sprites) ---------- */
+/* ---------- 3. NEBULA SPRITES ---------- */
 const nebulaCanvas = document.createElement('canvas');
 nebulaCanvas.width = 256; nebulaCanvas.height = 256;
 const nctx = nebulaCanvas.getContext('2d');
-const grad = nctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-grad.addColorStop(0, 'rgba(255,255,255,0.8)');
-grad.addColorStop(0.4, 'rgba(160,95,255,0.3)');
-grad.addColorStop(1, 'rgba(0,0,0,0)');
-nctx.fillStyle = grad;
+const nGrad = nctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+nGrad.addColorStop(0, 'rgba(255,255,255,0.8)');
+nGrad.addColorStop(0.4, 'rgba(160,95,255,0.3)');
+nGrad.addColorStop(1, 'rgba(0,0,0,0)');
+nctx.fillStyle = nGrad;
 nctx.fillRect(0, 0, 256, 256);
 const nebulaTex = new THREE.CanvasTexture(nebulaCanvas);
 
@@ -203,8 +201,7 @@ function updateRings(dt) {
       rings.splice(i, 1);
       continue;
     }
-    const s = 1 + t * 40;
-    r.mesh.scale.setScalar(s);
+    r.mesh.scale.setScalar(1 + t * 40);
     r.mesh.material.opacity = (1 - t) * 0.9;
   }
 }
@@ -275,7 +272,6 @@ function updateFireworks() {
     fw.update();
     for (const p of fw.particles) {
       if (p.life <= 0) continue;
-      // main particle
       if (idx >= MAX_FW) break;
       fwPositions[idx*3]   = p.pos.x;
       fwPositions[idx*3+1] = p.pos.y;
@@ -285,7 +281,6 @@ function updateFireworks() {
       fwColors[idx*3+1] = p.color.g * fade;
       fwColors[idx*3+2] = p.color.b * fade;
       idx++;
-      // trails
       for (let t = 0; t < p.trail.length; t++) {
         if (idx >= MAX_FW) break;
         const trailFade = fade * ((t + 1) / (p.trail.length + 1)) * 0.5;
@@ -328,7 +323,6 @@ function animate() {
   stars.rotation.y = t * 0.008;
   stars.rotation.x = Math.sin(t * 0.1) * 0.02;
 
-  // nebula drift
   for (let i = 0; i < nebulae.length; i++) {
     const n = nebulae[i];
     n.position.x += Math.sin(t * 0.2 + i) * 0.15;
@@ -338,13 +332,11 @@ function animate() {
 
   if (galaxyGroup.visible) galaxy.rotation.z = t * 0.08;
 
-  // tunnel warp
   if (tunnelActive) {
     tunnel.position.z += 5;
     if (tunnel.position.z > 700) tunnel.position.z = 0;
   }
 
-  // camera shake
   if (shakeIntensity > 0.001) {
     camera.position.x = (Math.random() - 0.5) * shakeIntensity * 2;
     camera.position.y = (Math.random() - 0.5) * shakeIntensity * 2;
@@ -450,33 +442,13 @@ async function typeText(el, text, speed = 24) {
   }
 }
 
-/* ---------- 13. DOM + CARDS ---------- */
+/* ---------- 13. DOM ---------- */
 const actEnvelope   = $('#act-envelope');
 const actHighlights = $('#act-highlights');
 const actFinale     = $('#act-finale');
 const envelope      = $('#envelope');
 const terminal      = $('#terminal');
 const terminalText  = $('#terminal-text');
-
-const highlights = [
-  { icon: '✨', title: 'The Spark',        sub: 'when the year began and you were already the plot twist' },
-  { icon: '🌌', title: 'The Nights',       sub: 'conversations that stretched past midnight and into memory' },
-  { icon: '🔥', title: 'The Chaos',        sub: 'the days that refused to go quietly — and we loved them' },
-  { icon: '💫', title: 'The Quiet',        sub: "moments that didn't need words to be unforgettable" },
-  { icon: '🎆', title: 'The Last Chapter', sub: 'and then the year tried to end without saying goodbye' },
-];
-const cardsContainer = $('#cards');
-highlights.forEach((h, i) => {
-  const card = document.createElement('div');
-  card.className = 'card';
-  card.style.transitionDelay = `${i * 130}ms`;
-  card.innerHTML = `
-    <div class="card-icon">${h.icon}</div>
-    <div class="card-title">${h.title}</div>
-    <div class="card-sub">${h.sub}</div>
-  `;
-  cardsContainer.appendChild(card);
-});
 
 /* ---------- 14. JOURNEY ---------- */
 let started = false;
@@ -514,7 +486,7 @@ async function startJourney() {
   shake(2);
   await wait(3000);
 
-  /* ===== ACT 3: HIGHLIGHTS ===== */
+  /* ===== ACT 3: CONTROL PANEL ===== */
   gsap.to(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.8, ease: 'power2.in' });
   gsap.to(camera.position, {
     z: 60, duration: 3.2, ease: 'power2.inOut',
@@ -526,12 +498,7 @@ async function startJourney() {
   actHighlights.classList.remove('hidden');
   actHighlights.style.opacity = 1;
 
-  document.querySelectorAll('.card').forEach((c, i) => {
-    setTimeout(() => c.classList.add('show'), i * 160);
-  });
-
-  await wait(2200);
-  await wait(700);
+  await wait(900);
 
   terminal.classList.remove('hidden');
   await wait(500);
@@ -565,7 +532,6 @@ async function startJourney() {
   playTone({ freq: 880, duration: 0.6, type: 'sine', gain: 0.08 });
   await wait(400);
 
-  /* Final line — the reveal */
   const youEl = document.createElement('span');
   youEl.style.cssText = 'color:#ff5fa2;text-shadow:0 0 26px #ff5fa2,0 0 52px #ff5fa2;font-weight:700;';
   youEl.textContent = '\n> MY HIGHLIGHT: ONLY YOU\n';
@@ -585,7 +551,6 @@ async function startJourney() {
   $('#chromatic').classList.add('flash');
   setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
 
-  // shockwave from center
   spawnRing(new THREE.Vector3(0, 0, 0), 0xff5fa2);
   await wait(200);
   spawnRing(new THREE.Vector3(0, 0, 0), 0xa05fff);
@@ -608,7 +573,6 @@ async function startJourney() {
   shake(2);
   gsap.to(camera.position, { z: 300, duration: 1.8, ease: 'power2.in' });
 
-  // warp bursts
   for (let i = 0; i < 3; i++) {
     await wait(1200);
     shake(1.5);
@@ -628,55 +592,107 @@ async function startJourney() {
   actFinale.classList.remove('hidden');
   actFinale.style.opacity = 1;
 
+  buildSparkles();
+
   $('#chromatic').classList.add('flash');
   setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  playBoom();
+  shake(6);
 
-  await typeText($('#finale-text'), 'Happy New Year to my Favourite Human', 40);
-  await wait(400);
-  await typeText($('#finale-sub'), "— here's to 2027, and to you. ✨", 40);
+  spawnRing(new THREE.Vector3(0, 0, 0), 0xff5fa2);
+  setTimeout(() => spawnRing(new THREE.Vector3(0, 0, 0), 0xa05fff), 120);
+  setTimeout(() => spawnRing(new THREE.Vector3(0, 0, 0), 0x5fd4ff), 240);
+  setTimeout(() => spawnRing(new THREE.Vector3(0, 0, 0), 0xffd27a), 360);
+  setTimeout(() => spawnRing(new THREE.Vector3(0, 0, 0), 0xff8fc0), 480);
+
+  const colors = [
+    new THREE.Color('#ff5fa2'), new THREE.Color('#a05fff'),
+    new THREE.Color('#5fd4ff'), new THREE.Color('#ffd27a'),
+    new THREE.Color('#ff8fc0'),
+  ];
+  for (let i = 0; i < 6; i++) {
+    setTimeout(() => {
+      const origin = new THREE.Vector3(
+        (Math.random() - 0.5) * 300,
+        (Math.random() - 0.5) * 200 + 40,
+        -100 - Math.random() * 250
+      );
+      spawnFirework(origin, colors[i % colors.length]);
+      playBoom();
+      shake(2);
+    }, i * 180);
+  }
+
+  await wait(500);
+  await typeText($('#finale-text'), 'Happy New Year to my Favourite Human', 45);
+  await wait(300);
+  await typeText($('#finale-sub'), "— here's to 2027, and to you. ✨", 45);
 
   spawnFireworksLoop();
-  playBoom();
-  shake(3);
 
   $('#replay').addEventListener('click', () => location.reload());
 }
 
+/* ---------- 15. SPARKLES ---------- */
+function buildSparkles() {
+  const container = $('#sparkles');
+  if (!container || container.dataset.built) return;
+  container.dataset.built = '1';
+  const count = isMobile ? 40 : 90;
+  const colors = ['#fff', '#ffd27a', '#ff5fa2', '#a05fff', '#5fd4ff'];
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('span');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.animationDuration = (6 + Math.random() * 8) + 's';
+    s.style.animationDelay = (Math.random() * 10) + 's';
+    const size = 2 + Math.random() * 3;
+    const c = colors[i % colors.length];
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.background = `radial-gradient(circle, ${c}, transparent 70%)`;
+    s.style.boxShadow = `0 0 ${6 + size * 3}px ${c}`;
+    container.appendChild(s);
+  }
+}
+
+/* ---------- 16. FIREWORKS LOOP ---------- */
 function spawnFireworksLoop() {
   const colors = [
     new THREE.Color('#ff5fa2'), new THREE.Color('#a05fff'),
     new THREE.Color('#5fd4ff'), new THREE.Color('#ffd27a'),
     new THREE.Color('#ff8fc0'),
   ];
+
   let count = 0;
   const interval = setInterval(() => {
     const origin = new THREE.Vector3(
-      (Math.random() - 0.5) * 240,
-      (Math.random() - 0.5) * 180 + 40,
-      -80 - Math.random() * 220
+      (Math.random() - 0.5) * 280,
+      (Math.random() - 0.5) * 200 + 50,
+      -80 - Math.random() * 240
     );
     spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
     playBoom();
-    shake(1.2);
+    shake(1.4);
     count++;
-    if (count > 18) clearInterval(interval);
-  }, 550);
+    if (count > 20) clearInterval(interval);
+  }, 480);
 
   setTimeout(() => {
     const soft = setInterval(() => {
       const origin = new THREE.Vector3(
-        (Math.random() - 0.5) * 350,
-        (Math.random() - 0.5) * 240 + 60,
+        (Math.random() - 0.5) * 400,
+        (Math.random() - 0.5) * 260 + 70,
         -120 - Math.random() * 350
       );
       spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
-      if (Math.random() > 0.6) playBoom();
-    }, 1400);
-    setTimeout(() => clearInterval(soft), 40000);
-  }, 6000);
+      if (Math.random() > 0.5) playBoom();
+      if (Math.random() > 0.7) shake(0.8);
+    }, 1100);
+    setTimeout(() => clearInterval(soft), 60000);
+  }, 10000);
 }
 
-/* ---------- 15. KICK OFF ---------- */
+/* ---------- 17. KICK OFF ---------- */
 envelope.addEventListener('click', startJourney);
 envelope.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
