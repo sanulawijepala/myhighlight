@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — v4.0 (final)
+   ONLY YOU — v4.1 (popup code gate)
    ============================================================ */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -83,11 +83,11 @@ body.cinematic .letterbox { height: 9vh; }
 .overlay.hidden { opacity: 0; pointer-events: none; }
 
 /* ============================================================
-   ACT 1 — ENVELOPE + CODE
+   ACT 1 — ENVELOPE
    ============================================================ */
 .envelope-wrap {
   display: flex; flex-direction: column; align-items: center;
-  gap: 1.5rem; perspective: 1400px;
+  gap: 3rem; perspective: 1400px;
 }
 
 .envelope {
@@ -159,7 +159,6 @@ body.cinematic .letterbox { height: 9vh; }
     inset 0 0 60px rgba(160, 95, 255, 0.15);
 }
 
-/* FIXED: letter now stays comfortably inside and its text is fully visible */
 .env-letter {
   position: absolute;
   left: 10%; right: 10%;
@@ -184,7 +183,6 @@ body.cinematic .letterbox { height: 9vh; }
   opacity: 0.95;
   text-align: center;
   max-width: 100%;
-  /* allow wrapping on tiny screens; never clips */
   overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -241,67 +239,6 @@ body.cinematic .letterbox { height: 9vh; }
   transform: translate(-50%, -50%) scale(0.3);
 }
 
-/* Secret code form */
-.code-form {
-  display: flex; gap: 0.6rem;
-  align-items: center;
-  margin-top: 0.5rem;
-}
-.code-input {
-  width: 220px;
-  padding: 0.75rem 1rem;
-  background: rgba(8, 9, 20, 0.7);
-  border: 1px solid rgba(160, 95, 255, 0.45);
-  border-radius: 999px;
-  color: var(--ink);
-  font-family: 'Space Mono', monospace;
-  font-size: 0.85rem;
-  letter-spacing: 0.15em;
-  text-align: center;
-  outline: none;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-}
-.code-input::placeholder {
-  color: rgba(244, 241, 255, 0.35);
-  letter-spacing: 0.1em;
-}
-.code-input:focus {
-  border-color: var(--pink);
-  box-shadow: 0 0 30px rgba(255, 95, 162, 0.45);
-  background: rgba(8, 9, 20, 0.9);
-}
-.code-btn {
-  padding: 0.75rem 1.2rem;
-  background: linear-gradient(135deg, var(--pink), var(--violet));
-  border: none; border-radius: 999px;
-  color: #fff;
-  font-family: 'Space Mono', monospace;
-  font-size: 0.8rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 30px rgba(255, 95, 162, 0.4);
-}
-.code-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 50px rgba(255, 95, 162, 0.7);
-}
-.code-btn:active { transform: translateY(0); }
-
-.code-msg {
-  min-height: 1.2em;
-  font-family: 'Space Mono', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.15em;
-  color: var(--pink);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  text-align: center;
-}
-.code-msg.show { opacity: 1; }
-
 .hint {
   font-family: 'Space Mono', monospace;
   font-size: 0.7rem; letter-spacing: 0.4em;
@@ -318,6 +255,153 @@ body.cinematic .letterbox { height: 9vh; }
 @keyframes dotPulse {
   50% { transform: scale(1.5); opacity: 0.55; }
 }
+
+/* ============================================================
+   CODE POPUP
+   ============================================================ */
+.code-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 5, 13, 0.75);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.4s ease;
+  padding: 1rem;
+}
+.code-popup.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.code-popup-card {
+  position: relative;
+  width: min(440px, 92vw);
+  padding: 2.2rem 1.8rem 1.8rem;
+  background: linear-gradient(160deg,
+    rgba(26, 20, 60, 0.95),
+    rgba(15, 11, 35, 0.95));
+  border: 1px solid rgba(160, 95, 255, 0.5);
+  border-radius: 18px;
+  box-shadow:
+    0 30px 100px rgba(0, 0, 0, 0.85),
+    0 0 80px rgba(160, 95, 255, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+  animation: popupIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.code-popup-card.shake {
+  animation: popupShake 0.5s cubic-bezier(.36,.07,.19,.97);
+}
+@keyframes popupIn {
+  0%   { opacity: 0; transform: scale(0.85) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes popupShake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+
+.code-popup-close {
+  position: absolute;
+  top: 0.75rem; right: 0.75rem;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(244, 241, 255, 0.65);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+}
+.code-popup-close:hover {
+  background: rgba(255, 95, 162, 0.25);
+  color: #fff;
+  border-color: rgba(255, 95, 162, 0.6);
+}
+
+.code-popup-eyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.45em;
+  color: var(--cyan);
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.code-popup-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+  color: var(--ink);
+  margin-bottom: 1.4rem;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, var(--pink), var(--violet), var(--cyan));
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+
+.code-form {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+}
+.code-input {
+  flex: 1;
+  padding: 0.8rem 1.1rem;
+  background: rgba(8, 9, 20, 0.9);
+  border: 1px solid rgba(160, 95, 255, 0.45);
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.9rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+  outline: none;
+  transition: all 0.3s ease;
+}
+.code-input::placeholder {
+  color: rgba(244, 241, 255, 0.35);
+  letter-spacing: 0.08em;
+}
+.code-input:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 30px rgba(255, 95, 162, 0.45);
+}
+.code-btn {
+  padding: 0.8rem 1.3rem;
+  background: linear-gradient(135deg, var(--pink), var(--violet));
+  border: none; border-radius: 999px;
+  color: #fff;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 30px rgba(255, 95, 162, 0.4);
+}
+.code-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 50px rgba(255, 95, 162, 0.7);
+}
+.code-msg {
+  min-height: 1.3em;
+  margin-top: 0.9rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--pink);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.code-msg.show { opacity: 1; }
 
 /* ============================================================
    ACT 3 — CONTROL PANEL + ONLY YOU
@@ -368,7 +452,6 @@ body.cinematic .letterbox { height: 9vh; }
   color: rgba(244, 241, 255, 0.45);
   letter-spacing: 0.1em;
 }
-
 #terminal-text {
   padding: 1.5rem 1.7rem 0.6rem;
   font-size: 0.86rem;
@@ -387,7 +470,6 @@ body.cinematic .letterbox { height: 9vh; }
   text-shadow: 0 0 10px rgba(127, 255, 160, 0.6);
 }
 @keyframes blink { 50% { opacity: 0; } }
-
 .terminal.error {
   border-color: rgba(255, 95, 162, 0.75);
   box-shadow:
@@ -419,7 +501,6 @@ body.cinematic .letterbox { height: 9vh; }
   from { background: radial-gradient(ellipse at center, rgba(255,95,162,0), transparent 65%); }
   to   { background: radial-gradient(ellipse at center, rgba(255,95,162,0.22), transparent 65%); }
 }
-
 .you-pre {
   font-family: 'Space Mono', monospace;
   font-size: 0.8rem; letter-spacing: 0.45em;
@@ -429,7 +510,6 @@ body.cinematic .letterbox { height: 9vh; }
   opacity: 0;
   animation: youFadeUp 1s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
 }
-
 .you-word {
   font-family: 'Syne', sans-serif;
   font-weight: 800;
@@ -475,7 +555,6 @@ body.cinematic .letterbox { height: 9vh; }
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-
 .you-post {
   font-size: clamp(2rem, 4vw, 3.2rem);
   margin: 0;
@@ -490,13 +569,12 @@ body.cinematic .letterbox { height: 9vh; }
 }
 
 /* ============================================================
-   ACT 4 — FINALE (with brighter, clearly-visible 2027)
+   ACT 4 — FINALE
    ============================================================ */
 #act-finale {
   gap: 1rem; text-align: center; padding: 2rem;
   isolation: isolate;
 }
-
 #act-finale::before {
   content: '';
   position: absolute; inset: -20%;
@@ -519,7 +597,6 @@ body.cinematic .letterbox { height: 9vh; }
   33%      { transform: translate(2%, -2%) scale(1.06); }
   66%      { transform: translate(-2%, 2%) scale(0.98); }
 }
-
 #act-finale::after {
   content: '';
   position: absolute; inset: 0;
@@ -567,7 +644,6 @@ body.cinematic .letterbox { height: 9vh; }
   100% { transform: translateY(-110vh) scale(1.4); opacity: 0; }
 }
 
-/* FIXED: 2027 is now bright, big, glowing — impossible to miss */
 .finale-kicker {
   font-family: 'Syne', sans-serif;
   font-weight: 800;
@@ -575,7 +651,6 @@ body.cinematic .letterbox { height: 9vh; }
   line-height: 0.9;
   letter-spacing: 0.04em;
   color: transparent;
-  /* Stronger double outline for contrast */
   -webkit-text-stroke: 3px rgba(255, 210, 122, 0.9);
   background: linear-gradient(180deg,
     rgba(255, 255, 255, 0.25) 0%,
@@ -586,7 +661,6 @@ body.cinematic .letterbox { height: 9vh; }
   opacity: 0;
   animation: kickerIn 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
   margin-bottom: -1.5rem;
-  /* Multi-layer glow so it reads over the aurora */
   text-shadow:
     0 0 20px rgba(255, 210, 122, 1),
     0 0 40px rgba(255, 210, 122, 0.8),
@@ -662,7 +736,6 @@ body.cinematic .letterbox { height: 9vh; }
   transform: translateY(-2px);
 }
 
-/* ---------- Audio toggle ---------- */
 .mute {
   position: fixed; top: 1.5rem; right: 1.5rem;
   z-index: 10;
@@ -678,7 +751,6 @@ body.cinematic .letterbox { height: 9vh; }
   box-shadow: 0 0 30px rgba(160, 95, 255, 0.5);
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 640px) {
   .envelope { width: 260px; height: 170px; }
   .env-letter { left: 8%; right: 8%; top: 12%; height: 76%; }
@@ -690,7 +762,7 @@ body.cinematic .letterbox { height: 9vh; }
   .you-word { font-size: clamp(2.8rem, 14vw, 5rem); }
   .you-pre { font-size: 0.65rem; letter-spacing: 0.35em; }
   .you-post { font-size: 2rem; }
-  .code-form { flex-direction: column; }
-  .code-input { width: 200px; }
   .finale-kicker { font-size: clamp(4rem, 20vw, 8rem); -webkit-text-stroke: 2.5px rgba(255, 210, 122, 0.9); }
+  .code-form { flex-direction: column; }
+  .code-input, .code-btn { width: 100%; }
 }
