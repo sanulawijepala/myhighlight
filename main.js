@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (full animations, working CDN)
+   ONLY YOU — main.js (click fix + full animations)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason))
 
 console.log('🟢 main.js running');
 
-/* ---------- tween (built-in, no GSAP) ---------- */
+/* ---------- tween (built-in) ---------- */
 function tween(obj, target, opts) {
   const duration = (opts && opts.duration ? opts.duration : 1) * 1000;
   const onComplete = opts && opts.onComplete;
@@ -49,25 +49,48 @@ function tween(obj, target, opts) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- 1. ATTACH CLICK LISTENER FIRST ---------- */
+/* ---------- 1. ATTACH CLICK LISTENERS FIRST ---------- */
 const envelopeEl = document.getElementById('envelope');
 let started = false;
 let startJourneyRef = null;
 
+function triggerJourney() {
+  if (started) return;
+  if (typeof startJourneyRef === 'function') {
+    console.log('👆 tap detected — starting journey');
+    startJourneyRef();
+  } else {
+    console.warn('⏳ journey not ready yet');
+  }
+}
+
+/* Direct listener on envelope */
 if (envelopeEl) {
-  const onTap = () => {
-    if (started) return;
-    if (typeof startJourneyRef === 'function') startJourneyRef();
-    else console.warn('⏳ journey not ready yet');
-  };
-  envelopeEl.addEventListener('click', onTap);
+  envelopeEl.addEventListener('click', triggerJourney);
   envelopeEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      triggerJourney();
+    }
   });
   console.log('✅ envelope click listener attached');
 } else {
-  console.error('❌ #envelope not found');
+  console.error('❌ #envelope not found in DOM');
 }
+
+/* Document-level fallback (capture phase — fires FIRST) */
+document.addEventListener('click', (e) => {
+  const target = e.target.closest && e.target.closest('#envelope');
+  if (!target) return;
+  triggerJourney();
+}, true);
+
+/* Also listen for touchstart on mobile as a safety net */
+document.addEventListener('touchend', (e) => {
+  const target = e.target.closest && e.target.closest('#envelope');
+  if (!target) return;
+  triggerJourney();
+}, { capture: true, passive: true });
 
 /* ---------- 2. THREE SETUP ---------- */
 const canvas = $('#scene');
@@ -687,7 +710,7 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. GIVE EARLY LISTENER THE REAL FUNCTION ---------- */
+/* ---------- 17. HAND THE JOURNEY TO THE EARLY LISTENER ---------- */
 startJourneyRef = startJourney;
 
 console.log('%c✨ ONLY YOU — click the envelope', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
