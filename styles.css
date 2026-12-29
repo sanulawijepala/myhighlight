@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — v3.0 (cinematic, neat, insane finale)
+   ONLY YOU — v3.0
    ============================================================ */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -23,7 +23,7 @@ html, body {
 
 #scene { position: fixed; inset: 0; z-index: 0; display: block; }
 
-/* ---------- Cinematic letterbox ---------- */
+/* ---------- Letterbox ---------- */
 .letterbox {
   position: fixed;
   left: 0;
@@ -90,7 +90,7 @@ body.cinematic .letterbox { height: 9vh; }
 .overlay.hidden { opacity: 0; pointer-events: none; }
 
 /* ============================================================
-   ACT 1 — ENVELOPE (letter text clipped inside)
+   ACT 1 — ENVELOPE
    ============================================================ */
 .envelope-wrap {
   display: flex; flex-direction: column; align-items: center;
@@ -143,7 +143,6 @@ body.cinematic .letterbox { height: 9vh; }
 
 .env-body {
   position: absolute; inset: 0; transform-style: preserve-3d;
-  /* NEW: clip children so letter never escapes the envelope bounds */
   overflow: hidden;
   border-radius: 12px;
 }
@@ -177,7 +176,6 @@ body.cinematic .letterbox { height: 9vh; }
   font-family: 'Cormorant Garamond', serif;
   font-style: italic; font-size: 1.15rem;
   color: #2a1a4e; opacity: 0.9;
-  /* NEW: keep text inside and readable */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -337,7 +335,6 @@ body.cinematic .letterbox { height: 9vh; }
   80% { transform: translate(2px, -2px); }
 }
 
-/* ONLY YOU reveal */
 .you-reveal {
   position: absolute;
   inset: 0;
@@ -431,7 +428,7 @@ body.cinematic .letterbox { height: 9vh; }
 }
 
 /* ============================================================
-   ACT 4 — FINALE (magnificent)
+   ACT 4 — FINALE
    ============================================================ */
 #act-finale {
   gap: 1rem;
