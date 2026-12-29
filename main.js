@@ -1,5 +1,5 @@
 /* ============================================================
-   THE ONLY HIGHLIGHT — main.js (FULL)
+   ONLY YOU — main.js (v2.0 cinematic)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -16,7 +16,7 @@ function showError(msg) {
   const el = document.createElement('div');
   el.style.cssText = `
     position:fixed;bottom:10px;left:10px;z-index:99999;
-    background:rgba(60,0,0,0.9);color:#ffb3b3;padding:10px 14px;
+    background:rgba(60,0,0,0.92);color:#ffb3b3;padding:10px 14px;
     font:12px/1.4 monospace;border-radius:8px;max-width:90vw;
     border:1px solid #a33;`;
   el.textContent = '⚠ ' + msg;
@@ -31,22 +31,26 @@ const canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setClearColor(0x05060f, 1);
+renderer.setClearColor(0x04050d, 1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x05060f, 0.0006);
+scene.fog = new THREE.FogExp2(0x04050d, 0.0005);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 8000);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 9000);
 camera.position.set(0, 0, 60);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(
-  new THREE.Vector2(innerWidth, innerHeight), 1.4, 0.7, 0.15
-));
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(innerWidth, innerHeight),
+  1.5, 0.75, 0.12
+);
+composer.addPass(bloom);
 
 /* ---------- 2. STARFIELD ---------- */
-const starCount = isMobile ? 3000 : 7000;
+const starCount = isMobile ? 3000 : 9000;
 const starGeo = new THREE.BufferGeometry();
 const starPos = new Float32Array(starCount * 3);
 const starCol = new Float32Array(starCount * 3);
@@ -56,7 +60,7 @@ const palette = [
   new THREE.Color('#ffd27a'),
 ];
 for (let i = 0; i < starCount; i++) {
-  const r = 1200 + Math.random() * 1600;
+  const r = 1200 + Math.random() * 1800;
   const theta = Math.random() * Math.PI * 2;
   const phi = Math.acos(2 * Math.random() - 1);
   starPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
@@ -68,33 +72,67 @@ for (let i = 0; i < starCount; i++) {
 starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
 starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
 const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
-  size: 4, vertexColors: true, transparent: true, opacity: 0.9,
+  size: 5, vertexColors: true, transparent: true, opacity: 0.9,
   blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
 }));
 scene.add(stars);
 
-/* ---------- 3. GALAXY ---------- */
+/* ---------- 3. NEBULA CLOUDS (billboard sprites) ---------- */
+const nebulaCanvas = document.createElement('canvas');
+nebulaCanvas.width = 256; nebulaCanvas.height = 256;
+const nctx = nebulaCanvas.getContext('2d');
+const grad = nctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+grad.addColorStop(0, 'rgba(255,255,255,0.8)');
+grad.addColorStop(0.4, 'rgba(160,95,255,0.3)');
+grad.addColorStop(1, 'rgba(0,0,0,0)');
+nctx.fillStyle = grad;
+nctx.fillRect(0, 0, 256, 256);
+const nebulaTex = new THREE.CanvasTexture(nebulaCanvas);
+
+const nebulae = [];
+const nebColors = [0xa05fff, 0x5fd4ff, 0xff5fa2, 0xffd27a];
+for (let i = 0; i < 8; i++) {
+  const mat = new THREE.SpriteMaterial({
+    map: nebulaTex,
+    color: nebColors[i % nebColors.length],
+    transparent: true,
+    opacity: 0.35,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.position.set(
+    (Math.random() - 0.5) * 1600,
+    (Math.random() - 0.5) * 900,
+    -600 - Math.random() * 1200
+  );
+  sprite.scale.setScalar(400 + Math.random() * 600);
+  scene.add(sprite);
+  nebulae.push(sprite);
+}
+
+/* ---------- 4. GALAXY ---------- */
 const galaxyGroup = new THREE.Group();
 scene.add(galaxyGroup);
 
-const galCount = isMobile ? 2500 : 6000;
+const galCount = isMobile ? 3000 : 8000;
 const galGeo = new THREE.BufferGeometry();
 const galPos = new Float32Array(galCount * 3);
 const galCol = new Float32Array(galCount * 3);
-const branches = 4;
+const branches = 5;
 for (let i = 0; i < galCount; i++) {
-  const radius = Math.pow(Math.random(), 0.7) * 260;
+  const radius = Math.pow(Math.random(), 0.65) * 320;
   const branchAngle = (i % branches) * (Math.PI * 2 / branches);
-  const spin = radius * 0.012;
+  const spin = radius * 0.013;
   const angle = branchAngle + spin + (Math.random() - 0.5) * 0.55;
-  const scatter = (Math.random() - 0.5) * (radius * 0.12);
+  const scatter = (Math.random() - 0.5) * (radius * 0.13);
   galPos[i*3]   = Math.cos(angle) * radius + scatter;
-  galPos[i*3+1] = (Math.random() - 0.5) * 30 * (1 - radius / 300);
+  galPos[i*3+1] = (Math.random() - 0.5) * 40 * (1 - radius / 350);
   galPos[i*3+2] = Math.sin(angle) * radius + scatter;
   const inner = new THREE.Color('#ffd27a');
   const mid   = new THREE.Color('#ff5fa2');
   const outer = new THREE.Color('#5fd4ff');
-  const t = radius / 260;
+  const t = radius / 320;
   const c = t < 0.5
     ? inner.clone().lerp(mid, t * 2)
     : mid.clone().lerp(outer, (t - 0.5) * 2);
@@ -103,7 +141,7 @@ for (let i = 0; i < galCount; i++) {
 galGeo.setAttribute('position', new THREE.BufferAttribute(galPos, 3));
 galGeo.setAttribute('color', new THREE.BufferAttribute(galCol, 3));
 const galaxy = new THREE.Points(galGeo, new THREE.PointsMaterial({
-  size: 2.2, vertexColors: true, transparent: true, opacity: 0.95,
+  size: 2.6, vertexColors: true, transparent: true, opacity: 0.95,
   blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
 }));
 galaxy.rotation.x = 0.5;
@@ -111,8 +149,8 @@ galaxyGroup.add(galaxy);
 galaxyGroup.position.set(0, 0, -400);
 galaxyGroup.visible = false;
 
-/* ---------- 4. TUNNEL ---------- */
-const tunnelCount = isMobile ? 2000 : 5000;
+/* ---------- 5. TUNNEL ---------- */
+const tunnelCount = isMobile ? 2500 : 6500;
 const tunnelGeo = new THREE.BufferGeometry();
 const tPos = new Float32Array(tunnelCount * 3);
 const tCol = new Float32Array(tunnelCount * 3);
@@ -122,8 +160,8 @@ const tunnelPalette = [
 ];
 for (let i = 0; i < tunnelCount; i++) {
   const angle = Math.random() * Math.PI * 2;
-  const radius = 6 + Math.random() * 24;
-  const z = -Math.random() * 1200;
+  const radius = 5 + Math.random() * 26;
+  const z = -Math.random() * 1400;
   tPos[i*3]   = Math.cos(angle) * radius;
   tPos[i*3+1] = Math.sin(angle) * radius;
   tPos[i*3+2] = z;
@@ -133,21 +171,53 @@ for (let i = 0; i < tunnelCount; i++) {
 tunnelGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
 tunnelGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
 const tunnel = new THREE.Points(tunnelGeo, new THREE.PointsMaterial({
-  size: 1.4, vertexColors: true, transparent: true, opacity: 0.95,
+  size: 1.8, vertexColors: true, transparent: true, opacity: 0.95,
   blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
 }));
 tunnel.visible = false;
 scene.add(tunnel);
 
-/* ---------- 5. FIREWORKS ---------- */
+/* ---------- 6. SHOCKWAVE RINGS ---------- */
+const rings = [];
+function spawnRing(pos, color = 0xff5fa2) {
+  const geo = new THREE.RingGeometry(0.1, 0.5, 64);
+  const mat = new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity: 1,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
+  const ring = new THREE.Mesh(geo, mat);
+  ring.position.copy(pos);
+  ring.lookAt(camera.position);
+  scene.add(ring);
+  rings.push({ mesh: ring, age: 0, life: 1.4 });
+}
+function updateRings(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.age += dt;
+    const t = r.age / r.life;
+    if (t >= 1) {
+      scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      r.mesh.material.dispose();
+      rings.splice(i, 1);
+      continue;
+    }
+    const s = 1 + t * 40;
+    r.mesh.scale.setScalar(s);
+    r.mesh.material.opacity = (1 - t) * 0.9;
+  }
+}
+
+/* ---------- 7. FIREWORKS ---------- */
 class Firework {
   constructor(origin, color) {
     this.particles = [];
-    const count = isMobile ? 60 : 120;
+    const count = isMobile ? 80 : 160;
     for (let i = 0; i < count; i++) {
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
-      const speed = 20 + Math.random() * 40;
+      const speed = 20 + Math.random() * 55;
       this.particles.push({
         pos: origin.clone(),
         vel: new THREE.Vector3(
@@ -156,8 +226,9 @@ class Firework {
           Math.cos(phi) * speed
         ),
         life: 1,
-        decay: 0.008 + Math.random() * 0.012,
+        decay: 0.007 + Math.random() * 0.012,
         color: color.clone(),
+        trail: [],
       });
     }
     this.alive = true;
@@ -166,9 +237,11 @@ class Firework {
     let anyAlive = false;
     for (const p of this.particles) {
       if (p.life <= 0) continue;
+      p.trail.push(p.pos.clone());
+      if (p.trail.length > 4) p.trail.shift();
       p.pos.add(p.vel);
-      p.vel.multiplyScalar(0.97);
-      p.vel.y -= 0.35;
+      p.vel.multiplyScalar(0.965);
+      p.vel.y -= 0.4;
       p.life -= p.decay;
       anyAlive = true;
     }
@@ -177,22 +250,23 @@ class Firework {
 }
 
 const fireworks = [];
-const MAX_FW = isMobile ? 1200 : 3000;
+const MAX_FW = isMobile ? 1500 : 4000;
 const fwGeo = new THREE.BufferGeometry();
 const fwPositions = new Float32Array(MAX_FW * 3);
 const fwColors = new Float32Array(MAX_FW * 3);
 fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPositions, 3));
 fwGeo.setAttribute('color', new THREE.BufferAttribute(fwColors, 3));
 const fwPoints = new THREE.Points(fwGeo, new THREE.PointsMaterial({
-  size: 1.6, vertexColors: true, transparent: true, opacity: 1,
+  size: 2.0, vertexColors: true, transparent: true, opacity: 1,
   blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true,
 }));
 fwPoints.frustumCulled = false;
 scene.add(fwPoints);
 
 function spawnFirework(origin, color) {
-  if (fireworks.length > 40) return;
+  if (fireworks.length > 50) return;
   fireworks.push(new Firework(origin, color));
+  spawnRing(origin, color.getHex());
 }
 
 function updateFireworks() {
@@ -201,6 +275,7 @@ function updateFireworks() {
     fw.update();
     for (const p of fw.particles) {
       if (p.life <= 0) continue;
+      // main particle
       if (idx >= MAX_FW) break;
       fwPositions[idx*3]   = p.pos.x;
       fwPositions[idx*3+1] = p.pos.y;
@@ -210,6 +285,19 @@ function updateFireworks() {
       fwColors[idx*3+1] = p.color.g * fade;
       fwColors[idx*3+2] = p.color.b * fade;
       idx++;
+      // trails
+      for (let t = 0; t < p.trail.length; t++) {
+        if (idx >= MAX_FW) break;
+        const trailFade = fade * ((t + 1) / (p.trail.length + 1)) * 0.5;
+        const pos = p.trail[t];
+        fwPositions[idx*3]   = pos.x;
+        fwPositions[idx*3+1] = pos.y;
+        fwPositions[idx*3+2] = pos.z;
+        fwColors[idx*3]   = p.color.r * trailFade;
+        fwColors[idx*3+1] = p.color.g * trailFade;
+        fwColors[idx*3+2] = p.color.b * trailFade;
+        idx++;
+      }
     }
   }
   for (let i = idx; i < MAX_FW; i++) {
@@ -223,32 +311,58 @@ function updateFireworks() {
   }
 }
 
-/* ---------- 6. RENDER LOOP ---------- */
+/* ---------- 8. CAMERA SHAKE ---------- */
+let shakeIntensity = 0;
+function shake(amount = 1) {
+  shakeIntensity = Math.max(shakeIntensity, amount);
+}
+
+/* ---------- 9. RENDER LOOP ---------- */
 const clock = new THREE.Clock();
 let tunnelActive = false;
 
 function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+
   stars.rotation.y = t * 0.008;
   stars.rotation.x = Math.sin(t * 0.1) * 0.02;
-  if (galaxyGroup.visible) galaxy.rotation.z = t * 0.05;
 
+  // nebula drift
+  for (let i = 0; i < nebulae.length; i++) {
+    const n = nebulae[i];
+    n.position.x += Math.sin(t * 0.2 + i) * 0.15;
+    n.position.y += Math.cos(t * 0.15 + i) * 0.1;
+    n.material.opacity = 0.25 + Math.sin(t * 0.5 + i) * 0.12;
+  }
+
+  if (galaxyGroup.visible) galaxy.rotation.z = t * 0.08;
+
+  // tunnel warp
   if (tunnelActive) {
-    tunnel.position.z += 3;
-    if (tunnel.position.z > 600) tunnel.position.z = 0;
-    camera.position.x = Math.sin(t * 8) * 0.25;
-    camera.position.y = Math.cos(t * 7) * 0.25;
-  } else {
+    tunnel.position.z += 5;
+    if (tunnel.position.z > 700) tunnel.position.z = 0;
+  }
+
+  // camera shake
+  if (shakeIntensity > 0.001) {
+    camera.position.x = (Math.random() - 0.5) * shakeIntensity * 2;
+    camera.position.y = (Math.random() - 0.5) * shakeIntensity * 2;
+    camera.position.z += (Math.random() - 0.5) * shakeIntensity;
+    shakeIntensity *= 0.92;
+  } else if (!tunnelActive) {
     camera.position.x = 0;
     camera.position.y = 0;
   }
+
+  updateRings(dt);
   updateFireworks();
   composer.render();
   requestAnimationFrame(animate);
 }
 animate();
 
-/* ---------- 7. RESIZE ---------- */
+/* ---------- 10. RESIZE ---------- */
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -256,7 +370,7 @@ addEventListener('resize', () => {
   composer.setSize(innerWidth, innerHeight);
 });
 
-/* ---------- 8. AUDIO ---------- */
+/* ---------- 11. AUDIO ---------- */
 let audioCtx = null;
 let muted = false;
 
@@ -286,18 +400,18 @@ function playWhoosh() {
   if (muted) return;
   try {
     ensureAudio();
-    const len = audioCtx.sampleRate * 0.8;
+    const len = audioCtx.sampleRate * 1.0;
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
     const g = audioCtx.createGain();
-    g.gain.value = 0.15;
+    g.gain.value = 0.18;
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(200, audioCtx.currentTime);
-    filter.frequency.exponentialRampToValueAtTime(3000, audioCtx.currentTime + 0.6);
+    filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(3500, audioCtx.currentTime + 0.8);
     src.connect(filter).connect(g).connect(audioCtx.destination);
     src.start();
   } catch (e) {}
@@ -307,14 +421,14 @@ function playBoom() {
   if (muted) return;
   try {
     ensureAudio();
-    const len = audioCtx.sampleRate * 0.6;
+    const len = audioCtx.sampleRate * 0.7;
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const data = buf.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
     const src = audioCtx.createBufferSource();
     src.buffer = buf;
     const g = audioCtx.createGain();
-    g.gain.value = 0.25;
+    g.gain.value = 0.3;
     src.connect(g).connect(audioCtx.destination);
     src.start();
   } catch (e) {}
@@ -325,7 +439,7 @@ $('#mute').addEventListener('click', () => {
   $('#mute').textContent = muted ? '🔇' : '🔊';
 });
 
-/* ---------- 9. TYPEWRITER ---------- */
+/* ---------- 12. TYPEWRITER ---------- */
 async function typeText(el, text, speed = 24) {
   for (let i = 0; i < text.length; i++) {
     el.textContent += text[i];
@@ -336,7 +450,7 @@ async function typeText(el, text, speed = 24) {
   }
 }
 
-/* ---------- 10. DOM ---------- */
+/* ---------- 13. DOM + CARDS ---------- */
 const actEnvelope   = $('#act-envelope');
 const actHighlights = $('#act-highlights');
 const actFinale     = $('#act-finale');
@@ -355,7 +469,7 @@ const cardsContainer = $('#cards');
 highlights.forEach((h, i) => {
   const card = document.createElement('div');
   card.className = 'card';
-  card.style.transitionDelay = `${i * 120}ms`;
+  card.style.transitionDelay = `${i * 130}ms`;
   card.innerHTML = `
     <div class="card-icon">${h.icon}</div>
     <div class="card-title">${h.title}</div>
@@ -364,12 +478,13 @@ highlights.forEach((h, i) => {
   cardsContainer.appendChild(card);
 });
 
-/* ---------- 11. JOURNEY ---------- */
+/* ---------- 14. JOURNEY ---------- */
 let started = false;
 
 async function startJourney() {
   if (started) return;
   started = true;
+  document.body.classList.add('cinematic');
 
   playTone({ freq: 880, duration: 0.3, type: 'sine', gain: 0.08 });
   playTone({ freq: 1320, duration: 0.4, type: 'sine', gain: 0.06 });
@@ -377,42 +492,46 @@ async function startJourney() {
   envelope.classList.add('open');
   await wait(900);
 
-  /* ACT 2 */
+  /* ===== ACT 2: COSMIC PULLBACK ===== */
+  $('#chromatic').classList.add('flash');
+  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+
   gsap.to(actEnvelope, {
     opacity: 0, duration: 1.2, ease: 'power2.inOut',
     onComplete: () => actEnvelope.classList.add('hidden'),
   });
 
   galaxyGroup.visible = true;
-  galaxyGroup.position.set(0, 0, -1200);
+  galaxyGroup.position.set(0, 0, -1400);
   galaxyGroup.scale.setScalar(0.01);
 
-  gsap.to(camera.position, { z: 1400, duration: 6, ease: 'power3.inOut' });
-  gsap.to(galaxyGroup.position, { z: -300, duration: 6, ease: 'power2.inOut' });
-  gsap.to(galaxyGroup.scale, { x: 1, y: 1, z: 1, duration: 6, ease: 'power2.inOut' });
-  gsap.to(galaxyGroup.rotation, { x: 0.2, z: Math.PI * 0.6, duration: 6, ease: 'power2.inOut' });
+  gsap.to(camera.position, { z: 1600, duration: 7, ease: 'power3.inOut' });
+  gsap.to(galaxyGroup.position, { z: -300, duration: 7, ease: 'power2.inOut' });
+  gsap.to(galaxyGroup.scale, { x: 1, y: 1, z: 1, duration: 7, ease: 'power2.inOut' });
+  gsap.to(galaxyGroup.rotation, { x: 0.2, z: Math.PI * 0.7, duration: 7, ease: 'power2.inOut' });
 
   playWhoosh();
-  await wait(2400);
+  shake(2);
+  await wait(3000);
 
-  /* ACT 3 */
-  gsap.to(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.5, ease: 'power2.in' });
+  /* ===== ACT 3: HIGHLIGHTS ===== */
+  gsap.to(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.8, ease: 'power2.in' });
   gsap.to(camera.position, {
-    z: 60, duration: 3, ease: 'power2.inOut',
+    z: 60, duration: 3.2, ease: 'power2.inOut',
     onComplete: () => { galaxyGroup.visible = false; },
   });
 
-  await wait(1200);
+  await wait(1400);
 
   actHighlights.classList.remove('hidden');
   actHighlights.style.opacity = 1;
 
   document.querySelectorAll('.card').forEach((c, i) => {
-    setTimeout(() => c.classList.add('show'), i * 180);
+    setTimeout(() => c.classList.add('show'), i * 160);
   });
 
-  await wait(2400);
-  await wait(600);
+  await wait(2200);
+  await wait(700);
 
   terminal.classList.remove('hidden');
   await wait(500);
@@ -425,30 +544,57 @@ async function startJourney() {
   await typeText(terminalText, '> indexing memories...\n', 26);
   await wait(600);
   await typeText(terminalText, '> ERROR: too many highlights to display\n', 22);
+
   terminal.classList.add('error');
   playBoom();
-  await wait(900);
+  shake(4);
+  $('#chromatic').classList.add('flash');
+  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+  await wait(1000);
 
   await typeText(terminalText, '> retrying...\n', 40);
   await wait(500);
   await typeText(terminalText, '> ...\n', 100);
   await wait(900);
+  await typeText(terminalText, '> filtering... removing duplicates...\n', 28);
+  await wait(700);
   await typeText(terminalText, '> 1 result found\n', 55);
-  await wait(1100);
+  await wait(1400);
 
   terminal.classList.remove('error');
   playTone({ freq: 880, duration: 0.6, type: 'sine', gain: 0.08 });
-  await wait(300);
+  await wait(400);
 
-  const heartEl = document.createElement('span');
-  heartEl.style.cssText = 'color:#ff5fa2;text-shadow:0 0 20px #ff5fa2,0 0 40px #ff5fa2;font-weight:700;';
-  heartEl.textContent = '\n> ❤  YOU ARE THE ONLY HIGHLIGHT  ❤\n';
-  terminalText.appendChild(heartEl);
+  /* Final line — the reveal */
+  const youEl = document.createElement('span');
+  youEl.style.cssText = 'color:#ff5fa2;text-shadow:0 0 26px #ff5fa2,0 0 52px #ff5fa2;font-weight:700;';
+  youEl.textContent = '\n> MY HIGHLIGHT: ONLY YOU\n';
+  terminalText.appendChild(youEl);
   playTone({ freq: 1320, duration: 0.8, type: 'sine', gain: 0.08 });
 
-  await wait(2200);
+  await wait(1100);
 
-  /* ACT 4 */
+  /* Big "ONLY YOU!" reveal */
+  const youReveal = $('#you-reveal');
+  terminal.classList.add('hidden');
+  youReveal.classList.remove('hidden');
+  playTone({ freq: 1560, duration: 0.5, type: 'sine', gain: 0.1 });
+  playTone({ freq: 1040, duration: 0.7, type: 'sine', gain: 0.07 });
+  playBoom();
+  shake(5);
+  $('#chromatic').classList.add('flash');
+  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
+
+  // shockwave from center
+  spawnRing(new THREE.Vector3(0, 0, 0), 0xff5fa2);
+  await wait(200);
+  spawnRing(new THREE.Vector3(0, 0, 0), 0xa05fff);
+  await wait(200);
+  spawnRing(new THREE.Vector3(0, 0, 0), 0x5fd4ff);
+
+  await wait(3400);
+
+  /* ===== ACT 4: TUNNEL ===== */
   gsap.to(actHighlights, {
     opacity: 0, duration: 1.2, ease: 'power2.inOut',
     onComplete: () => actHighlights.classList.add('hidden'),
@@ -459,9 +605,15 @@ async function startJourney() {
   tunnel.visible = true;
   tunnelActive = true;
   playWhoosh();
-  gsap.to(camera.position, { z: 300, duration: 1.5, ease: 'power2.in' });
+  shake(2);
+  gsap.to(camera.position, { z: 300, duration: 1.8, ease: 'power2.in' });
 
-  await wait(5000);
+  // warp bursts
+  for (let i = 0; i < 3; i++) {
+    await wait(1200);
+    shake(1.5);
+  }
+  await wait(1400);
 
   tunnelActive = false;
   gsap.to(tunnel.material, {
@@ -472,9 +624,12 @@ async function startJourney() {
 
   await wait(1500);
 
-  /* FINALE */
+  /* ===== FINALE ===== */
   actFinale.classList.remove('hidden');
   actFinale.style.opacity = 1;
+
+  $('#chromatic').classList.add('flash');
+  setTimeout(() => $('#chromatic').classList.remove('flash'), 700);
 
   await typeText($('#finale-text'), 'Happy New Year to my Favourite Human', 40);
   await wait(400);
@@ -482,6 +637,7 @@ async function startJourney() {
 
   spawnFireworksLoop();
   playBoom();
+  shake(3);
 
   $('#replay').addEventListener('click', () => location.reload());
 }
@@ -495,31 +651,32 @@ function spawnFireworksLoop() {
   let count = 0;
   const interval = setInterval(() => {
     const origin = new THREE.Vector3(
-      (Math.random() - 0.5) * 200,
-      (Math.random() - 0.5) * 150 + 40,
-      -80 - Math.random() * 200
+      (Math.random() - 0.5) * 240,
+      (Math.random() - 0.5) * 180 + 40,
+      -80 - Math.random() * 220
     );
     spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
     playBoom();
+    shake(1.2);
     count++;
-    if (count > 16) clearInterval(interval);
+    if (count > 18) clearInterval(interval);
   }, 550);
 
   setTimeout(() => {
     const soft = setInterval(() => {
       const origin = new THREE.Vector3(
-        (Math.random() - 0.5) * 300,
-        (Math.random() - 0.5) * 200 + 60,
-        -120 - Math.random() * 300
+        (Math.random() - 0.5) * 350,
+        (Math.random() - 0.5) * 240 + 60,
+        -120 - Math.random() * 350
       );
       spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
       if (Math.random() > 0.6) playBoom();
-    }, 1600);
-    setTimeout(() => clearInterval(soft), 30000);
+    }, 1400);
+    setTimeout(() => clearInterval(soft), 40000);
   }, 6000);
 }
 
-/* ---------- 12. KICK OFF ---------- */
+/* ---------- 15. KICK OFF ---------- */
 envelope.addEventListener('click', startJourney);
 envelope.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -528,4 +685,4 @@ envelope.addEventListener('keydown', (e) => {
   }
 });
 
-console.log('%c✨ Ready — click the envelope to begin', 'color:#ff5fa2;font-size:14px;');
+console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
