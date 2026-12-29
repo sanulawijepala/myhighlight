@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v5.0 — locked envelope, popup gate)
+   ONLY YOU — main.js (v6.0 — no code gate)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,8 +11,6 @@ import gsap from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm';
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const isMobile = matchMedia('(max-width: 640px)').matches;
-
-const SECRET_CODE = 'tharu';
 
 function showError(msg) {
   const el = document.createElement('div');
@@ -446,31 +444,18 @@ async function typeText(el, text, speed = 24) {
 }
 
 /* ---------- 13. DOM ---------- */
-const actEnvelope    = $('#act-envelope');
-const actHighlights  = $('#act-highlights');
-const actFinale      = $('#act-finale');
-const envelope       = $('#envelope');
-const terminal       = $('#terminal');
-const terminalText   = $('#terminal-text');
-const codePopup      = $('#codePopup');
-const codePopupClose = $('#codePopupClose');
-const codePopupCard  = document.querySelector('.code-popup-card');
-const codeForm       = $('#codeForm');
-const codeInput      = $('#codeInput');
-const codeMsg        = $('#codeMsg');
+const actEnvelope   = $('#act-envelope');
+const actHighlights = $('#act-highlights');
+const actFinale     = $('#act-finale');
+const envelope      = $('#envelope');
+const terminal      = $('#terminal');
+const terminalText  = $('#terminal-text');
 
 /* ---------- 14. JOURNEY ---------- */
 let started = false;
 
 async function startJourney() {
   if (started) return;
-
-  // 🔒 HARD GUARD — refuse to start if envelope is still locked
-  if (envelope && envelope.classList.contains('locked')) {
-    console.warn('🔒 still locked — enter the secret first');
-    return;
-  }
-
   started = true;
   document.body.classList.add('cinematic');
 
@@ -712,87 +697,15 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. POPUP CODE GATE (hard lock) ---------- */
-function openPopup() {
-  if (!codePopup || started) return;
-  codePopup.classList.remove('hidden');
-  codeMsg.textContent = '';
-  codeMsg.classList.remove('show');
-  codeInput.value = '';
-  setTimeout(() => codeInput.focus(), 200);
-  playTone({ freq: 660, duration: 0.15, type: 'sine', gain: 0.05 });
-}
-
-function closePopup() {
-  if (!codePopup) return;
-  codePopup.classList.add('hidden');
-}
-
-function tryUnlock() {
-  const value = (codeInput.value || '').trim().toLowerCase();
-  if (value === SECRET_CODE) {
-    codeMsg.textContent = '✦ unlocked ✦';
-    codeMsg.classList.add('show');
-    codeMsg.style.color = '#ffd27a';
-    playTone({ freq: 880, duration: 0.3, type: 'sine', gain: 0.08 });
-    playTone({ freq: 1320, duration: 0.4, type: 'sine', gain: 0.06 });
-
-    // 🔓 Remove the CSS lock guard from the envelope
-    if (envelope) envelope.classList.remove('locked');
-
-    setTimeout(() => {
-      closePopup();
-      startJourney();
-    }, 500);
-  } else {
-    codeMsg.textContent = 'that’s not the secret…';
-    codeMsg.classList.add('show');
-    codeMsg.style.color = '#ff5fa2';
-    if (codePopupCard) {
-      codePopupCard.classList.remove('shake');
-      void codePopupCard.offsetWidth;
-      codePopupCard.classList.add('shake');
-    }
-    playTone({ freq: 220, duration: 0.15, type: 'square', gain: 0.05 });
-  }
-}
-
-/* Envelope tap → ONLY open the popup (never the envelope itself) */
+/* ---------- 17. KICK OFF ---------- */
 if (envelope) {
-  envelope.addEventListener('click', () => {
-    if (started) return;
-    openPopup();
-  });
+  envelope.addEventListener('click', startJourney);
   envelope.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (started) return;
-      openPopup();
+      startJourney();
     }
   });
 }
 
-if (codeForm) {
-  codeForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    tryUnlock();
-  });
-}
-
-if (codePopupClose) {
-  codePopupClose.addEventListener('click', closePopup);
-}
-
-if (codePopup) {
-  codePopup.addEventListener('click', (e) => {
-    if (e.target === codePopup) closePopup();
-  });
-}
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && codePopup && !codePopup.classList.contains('hidden')) {
-    closePopup();
-  }
-});
-
-console.log('%c🔒 ONLY YOU — press the envelope, enter the secret to unlock', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
+console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
