@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (clean, no dead card code)
+   ONLY YOU — main.js (v4.0 with secret code + fixed visuals)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,6 +11,8 @@ import gsap from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm';
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const isMobile = matchMedia('(max-width: 640px)').matches;
+
+const SECRET_CODE = 'tharu';   // ← case-insensitive
 
 function showError(msg) {
   const el = document.createElement('div');
@@ -450,6 +452,9 @@ const actFinale     = $('#act-finale');
 const envelope      = $('#envelope');
 const terminal      = $('#terminal');
 const terminalText  = $('#terminal-text');
+const codeForm      = $('#codeForm');
+const codeInput     = $('#codeInput');
+const codeMsg       = $('#codeMsg');
 
 /* ---------- 14. JOURNEY ---------- */
 let started = false;
@@ -697,15 +702,57 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. KICK OFF ---------- */
+/* ---------- 17. SECRET CODE GATE ---------- */
+function tryUnlock() {
+  const value = (codeInput.value || '').trim().toLowerCase();
+  if (value === SECRET_CODE) {
+    // Correct — unlock
+    codeMsg.textContent = '✦ unlocked ✦';
+    codeMsg.classList.add('show');
+    codeMsg.style.color = '#ffd27a';
+    codeForm.style.pointerEvents = 'none';
+    codeInput.disabled = true;
+    playTone({ freq: 880, duration: 0.3, type: 'sine', gain: 0.08 });
+    playTone({ freq: 1320, duration: 0.4, type: 'sine', gain: 0.06 });
+    startJourney();
+  } else {
+    // Wrong — shake the envelope, flash a message
+    codeMsg.textContent = 'that’s not the secret…';
+    codeMsg.classList.add('show');
+    codeMsg.style.color = '#ff5fa2';
+    envelope.classList.remove('shake');
+    void envelope.offsetWidth;
+    envelope.classList.add('shake');
+    playTone({ freq: 220, duration: 0.15, type: 'square', gain: 0.05 });
+    setTimeout(() => {
+      codeMsg.classList.remove('show');
+    }, 2200);
+  }
+}
+
+if (codeForm) {
+  codeForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    tryUnlock();
+  });
+}
+
+/* Clicking the envelope without the right code does nothing harmful —
+   just nudges the user to use the input. */
 if (envelope) {
-  envelope.addEventListener('click', startJourney);
+  envelope.addEventListener('click', () => {
+    if (started) return;
+    codeMsg.textContent = 'whisper the secret below…';
+    codeMsg.classList.add('show');
+    setTimeout(() => codeMsg.classList.remove('show'), 1800);
+    if (codeInput) codeInput.focus();
+  });
   envelope.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      startJourney();
+      if (codeInput) codeInput.focus();
     }
   });
 }
 
-console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
+console.log('%c✨ ONLY YOU — enter the secret (lowercase ok) to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
