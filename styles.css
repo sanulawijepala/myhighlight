@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — v4.1 (popup code gate)
+   ONLY YOU — v5.0 (locked envelope, popup code gate)
    ============================================================ */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -106,15 +106,6 @@ body.cinematic .letterbox { height: 9vh; }
 .envelope:hover {
   animation-play-state: paused;
   transform: translateY(-10px) scale(1.05);
-}
-.envelope.shake {
-  animation: envShake 0.5s cubic-bezier(.36,.07,.19,.97);
-}
-@keyframes envShake {
-  10%, 90% { transform: translateX(-2px) rotateZ(-1deg); }
-  20%, 80% { transform: translateX(4px) rotateZ(1deg); }
-  30%, 50%, 70% { transform: translateX(-8px) rotateZ(-2deg); }
-  40%, 60% { transform: translateX(8px) rotateZ(2deg); }
 }
 
 .env-glow {
@@ -257,6 +248,30 @@ body.cinematic .letterbox { height: 9vh; }
 }
 
 /* ============================================================
+   🔒 LOCK GUARD — envelope CANNOT open while .locked is present
+   ============================================================ */
+.envelope.locked .env-flap {
+  transform: rotateX(0deg) !important;
+  transition: none !important;
+}
+.envelope.locked .env-letter {
+  transform: translateY(20%) !important;
+  transition: none !important;
+}
+.envelope.locked .env-seal {
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) scale(1) !important;
+  transition: none !important;
+}
+.envelope.locked:hover {
+  animation-play-state: running;
+  transform: translateY(0) scale(1);
+}
+.envelope.locked {
+  filter: drop-shadow(0 30px 60px rgba(160, 95, 255, 0.55)) brightness(0.98);
+}
+
+/* ============================================================
    CODE POPUP
    ============================================================ */
 .code-popup {
@@ -325,7 +340,6 @@ body.cinematic .letterbox { height: 9vh; }
   color: #fff;
   border-color: rgba(255, 95, 162, 0.6);
 }
-
 .code-popup-eyebrow {
   font-family: 'Space Mono', monospace;
   font-size: 0.65rem;
@@ -338,14 +352,12 @@ body.cinematic .letterbox { height: 9vh; }
   font-family: 'Syne', sans-serif;
   font-weight: 700;
   font-size: clamp(1.3rem, 3vw, 1.8rem);
-  color: var(--ink);
   margin-bottom: 1.4rem;
   letter-spacing: -0.01em;
   background: linear-gradient(90deg, var(--pink), var(--violet), var(--cyan));
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
-
 .code-form {
   display: flex;
   gap: 0.6rem;
