@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (v6.0 — no code gate)
+   ONLY YOU — main.js (v6.1 — click listener attached first)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import gsap from 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm';
 
-/* ---------- 0. UTILITIES ---------- */
+/* ---------- 0. UTILITIES + ERROR TOAST ---------- */
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const isMobile = matchMedia('(max-width: 640px)').matches;
@@ -25,6 +25,34 @@ function showError(msg) {
 }
 window.addEventListener('error', (e) => showError(e.message || 'Unknown error'));
 window.addEventListener('unhandledrejection', (e) => showError(String(e.reason)));
+
+/* ============================================================
+   ⚡ ATTACH CLICK LISTENER IMMEDIATELY — before any heavy code
+   ============================================================ */
+const envelopeEl = document.getElementById('envelope');
+let started = false;
+let startJourneyFn = null;
+
+if (envelopeEl) {
+  const trigger = () => {
+    if (started) return;
+    if (startJourneyFn) {
+      startJourneyFn();
+    } else {
+      console.warn('⏳ startJourney not ready yet — try again in a moment');
+    }
+  };
+  envelopeEl.addEventListener('click', trigger);
+  envelopeEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      trigger();
+    }
+  });
+  console.log('✅ Envelope click listener attached');
+} else {
+  console.error('❌ #envelope element not found in DOM');
+}
 
 /* ---------- 1. THREE SETUP ---------- */
 const canvas = $('#scene');
@@ -452,8 +480,6 @@ const terminal      = $('#terminal');
 const terminalText  = $('#terminal-text');
 
 /* ---------- 14. JOURNEY ---------- */
-let started = false;
-
 async function startJourney() {
   if (started) return;
   started = true;
@@ -634,6 +660,9 @@ async function startJourney() {
   $('#replay').addEventListener('click', () => location.reload());
 }
 
+/* Give the early click listener a handle to the real function */
+startJourneyFn = startJourney;
+
 /* ---------- 15. SPARKLES ---------- */
 function buildSparkles() {
   const container = $('#sparkles');
@@ -697,15 +726,5 @@ function spawnFireworksLoop() {
   }, 10000);
 }
 
-/* ---------- 17. KICK OFF ---------- */
-if (envelope) {
-  envelope.addEventListener('click', startJourney);
-  envelope.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      startJourney();
-    }
-  });
-}
-
+/* ---------- 17. READY ---------- */
 console.log('%c✨ ONLY YOU — click the envelope to begin', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
