@@ -27,10 +27,10 @@
   <div class="grain"></div>
   <div class="chromatic" id="chromatic"></div>
 
-  <!-- ACT 1 — Envelope -->
+  <!-- ACT 1 — Envelope (starts LOCKED) -->
   <section id="act-envelope" class="overlay">
     <div class="envelope-wrap">
-      <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open letter">
+      <div class="envelope locked" id="envelope" role="button" tabindex="0" aria-label="Open letter">
         <div class="env-glow"></div>
         <div class="env-shadow"></div>
         <div class="env-body">
@@ -47,7 +47,7 @@
     </div>
   </section>
 
-  <!-- CODE POPUP (hidden until envelope pressed) -->
+  <!-- CODE POPUP (hidden until envelope tapped) -->
   <div id="codePopup" class="code-popup hidden" role="dialog" aria-modal="true" aria-labelledby="codePopupTitle">
     <div class="code-popup-card">
       <button class="code-popup-close" id="codePopupClose" aria-label="Close">×</button>
