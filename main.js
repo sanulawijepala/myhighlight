@@ -1,5 +1,5 @@
 /* ============================================================
-   ONLY YOU — main.js (clean rebuild — single state machine)
+   ONLY YOU — main.js (clean, works)
    ============================================================ */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -26,7 +26,7 @@ window.addEventListener('unhandledrejection', (e) => showError(String(e.reason))
 
 console.log('🟢 main.js running');
 
-/* ---------- tween (built-in, no GSAP) ---------- */
+/* ---------- tween (built-in) ---------- */
 function tween(obj, target, opts) {
   const duration = (opts && opts.duration ? opts.duration : 1) * 1000;
   const onComplete = opts && opts.onComplete;
@@ -49,36 +49,28 @@ function tween(obj, target, opts) {
   requestAnimationFrame(frame);
 }
 
-/* ---------- 1. DOM REFS ---------- */
-const actEnvelope   = $('#act-envelope');
-const actHighlights = $('#act-highlights');
-const actFinale     = $('#act-finale');
-const envelope      = $('#envelope');
-const terminal      = $('#terminal');
-const terminalText  = $('#terminal-text');
-const youReveal     = $('#you-reveal');
-const chromatic     = $('#chromatic');
+/* ---------- 1. CLICK HANDLER FIRST ---------- */
+const envelopeEl = document.getElementById('envelope');
+let started = false;
+let startJourneyRef = null;
 
-/* ---------- 2. STATE MACHINE ---------- */
-// 'idle' → 'opening' → 'cosmic' → 'terminal' → 'reveal' → 'tunnel' → 'finale'
-let phase = 'idle';
-
-/* ---------- 3. ONE AND ONLY CLICK HANDLER ---------- */
-if (envelope) {
-  const onTap = () => {
-    if (phase !== 'idle') return;
-    startJourney();
-  };
-  envelope.addEventListener('click', onTap);
-  envelope.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap(); }
+if (envelopeEl) {
+  envelopeEl.addEventListener('click', () => {
+    if (started) return;
+    if (typeof startJourneyRef === 'function') startJourneyRef();
+  });
+  envelopeEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!started && typeof startJourneyRef === 'function') startJourneyRef();
+    }
   });
   console.log('✅ envelope click listener attached');
 } else {
   console.error('❌ #envelope not found');
 }
 
-/* ---------- 4. THREE SETUP ---------- */
+/* ---------- 2. THREE SETUP ---------- */
 const canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -101,7 +93,7 @@ composer.addPass(new UnrealBloomPass(
 
 console.log('✅ Three.js scene ready');
 
-/* ---------- 5. STARFIELD ---------- */
+/* ---------- 3. STARFIELD ---------- */
 const starCount = isMobile ? 3000 : 9000;
 const starGeo = new THREE.BufferGeometry();
 const starPos = new Float32Array(starCount * 3);
@@ -129,7 +121,7 @@ const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
 }));
 scene.add(stars);
 
-/* ---------- 6. GALAXY ---------- */
+/* ---------- 4. GALAXY ---------- */
 const galaxyGroup = new THREE.Group();
 scene.add(galaxyGroup);
 
@@ -167,7 +159,7 @@ galaxyGroup.add(galaxy);
 galaxyGroup.position.set(0, 0, -400);
 galaxyGroup.visible = false;
 
-/* ---------- 7. TUNNEL ---------- */
+/* ---------- 5. TUNNEL ---------- */
 const tunnelCount = isMobile ? 2500 : 6500;
 const tunnelGeo = new THREE.BufferGeometry();
 const tPos = new Float32Array(tunnelCount * 3);
@@ -195,7 +187,7 @@ const tunnel = new THREE.Points(tunnelGeo, new THREE.PointsMaterial({
 tunnel.visible = false;
 scene.add(tunnel);
 
-/* ---------- 8. SHOCKWAVE RINGS ---------- */
+/* ---------- 6. SHOCKWAVE RINGS ---------- */
 const rings = [];
 function spawnRing(pos, color = 0xff5fa2) {
   const geo = new THREE.RingGeometry(0.1, 0.5, 64);
@@ -226,7 +218,7 @@ function updateRings(dt) {
   }
 }
 
-/* ---------- 9. FIREWORKS ---------- */
+/* ---------- 7. FIREWORKS ---------- */
 class Firework {
   constructor(origin, color) {
     this.particles = [];
@@ -326,13 +318,13 @@ function updateFireworks() {
   }
 }
 
-/* ---------- 10. CAMERA SHAKE ---------- */
+/* ---------- 8. CAMERA SHAKE ---------- */
 let shakeIntensity = 0;
 function shake(amount = 1) {
   shakeIntensity = Math.max(shakeIntensity, amount);
 }
 
-/* ---------- 11. RENDER LOOP ---------- */
+/* ---------- 9. RENDER LOOP ---------- */
 const clock = new THREE.Clock();
 let tunnelActive = false;
 
@@ -367,7 +359,7 @@ function animate() {
 }
 animate();
 
-/* ---------- 12. RESIZE ---------- */
+/* ---------- 10. RESIZE ---------- */
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -375,7 +367,7 @@ addEventListener('resize', () => {
   composer.setSize(innerWidth, innerHeight);
 });
 
-/* ---------- 13. AUDIO ---------- */
+/* ---------- 11. AUDIO ---------- */
 let audioCtx = null;
 let muted = false;
 
@@ -445,7 +437,7 @@ if (muteBtn) muteBtn.addEventListener('click', () => {
   muteBtn.textContent = muted ? '🔇' : '🔊';
 });
 
-/* ---------- 14. TYPEWRITER ---------- */
+/* ---------- 12. TYPEWRITER ---------- */
 async function typeText(el, text, speed = 24) {
   if (!el) return;
   for (let i = 0; i < text.length; i++) {
@@ -457,78 +449,18 @@ async function typeText(el, text, speed = 24) {
   }
 }
 
-/* ---------- 15. CHROMATIC FLASH HELPER ---------- */
-function flashChromatic() {
-  if (!chromatic) return;
-  chromatic.classList.remove('flash');
-  void chromatic.offsetWidth;
-  chromatic.classList.add('flash');
-  setTimeout(() => chromatic.classList.remove('flash'), 700);
-}
+/* ---------- 13. DOM ---------- */
+const actEnvelope   = $('#act-envelope');
+const actHighlights = $('#act-highlights');
+const actFinale     = $('#act-finale');
+const envelope      = $('#envelope');
+const terminal      = $('#terminal');
+const terminalText  = $('#terminal-text');
 
-/* ---------- 16. SPARKLES ---------- */
-function buildSparkles() {
-  const container = $('#sparkles');
-  if (!container) return;
-  if (container.dataset.built) return;
-  container.dataset.built = '1';
-  const count = isMobile ? 40 : 90;
-  const colors = ['#fff', '#ffd27a', '#ff5fa2', '#a05fff', '#5fd4ff'];
-  for (let i = 0; i < count; i++) {
-    const s = document.createElement('span');
-    s.style.left = Math.random() * 100 + '%';
-    s.style.animationDuration = (6 + Math.random() * 8) + 's';
-    s.style.animationDelay = (Math.random() * 10) + 's';
-    const size = 2 + Math.random() * 3;
-    const c = colors[i % colors.length];
-    s.style.width = size + 'px';
-    s.style.height = size + 'px';
-    s.style.background = `radial-gradient(circle, ${c}, transparent 70%)`;
-    s.style.boxShadow = `0 0 ${6 + size * 3}px ${c}`;
-    container.appendChild(s);
-  }
-}
-
-/* ---------- 17. FIREWORKS LOOP ---------- */
-function spawnFireworksLoop() {
-  const colors = [
-    new THREE.Color('#ff5fa2'), new THREE.Color('#a05fff'),
-    new THREE.Color('#5fd4ff'), new THREE.Color('#ffd27a'),
-    new THREE.Color('#ff8fc0'),
-  ];
-  let count = 0;
-  const interval = setInterval(() => {
-    const origin = new THREE.Vector3(
-      (Math.random() - 0.5) * 280,
-      (Math.random() - 0.5) * 200 + 50,
-      -80 - Math.random() * 240
-    );
-    spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
-    playBoom();
-    shake(1.4);
-    count++;
-    if (count > 20) clearInterval(interval);
-  }, 480);
-
-  setTimeout(() => {
-    const soft = setInterval(() => {
-      const origin = new THREE.Vector3(
-        (Math.random() - 0.5) * 400,
-        (Math.random() - 0.5) * 260 + 70,
-        -120 - Math.random() * 350
-      );
-      spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
-      if (Math.random() > 0.5) playBoom();
-      if (Math.random() > 0.7) shake(0.8);
-    }, 1100);
-    setTimeout(() => clearInterval(soft), 60000);
-  }, 10000);
-}
-
-/* ---------- 18. THE JOURNEY ---------- */
+/* ---------- 14. JOURNEY ---------- */
 async function startJourney() {
-  if (phase !== 'idle') return;
-  phase = 'opening';
+  if (started) return;
+  started = true;
   document.body.classList.add('cinematic');
   console.log('🚀 journey started');
 
@@ -539,17 +471,15 @@ async function startJourney() {
   await wait(900);
 
   /* ===== ACT 2: COSMIC PULLBACK ===== */
-  phase = 'cosmic';
-  flashChromatic();
+  const chrom = $('#chromatic');
+  if (chrom) {
+    chrom.classList.add('flash');
+    setTimeout(() => chrom.classList.remove('flash'), 700);
+  }
 
-  /* fade the entire envelope overlay out over 1.2s */
-  actEnvelope.style.transition = 'opacity 1.2s ease';
-  actEnvelope.style.opacity = '0';
-  await wait(1200);
-  actEnvelope.classList.add('hidden');       // now display: none via visibility:hidden
-  actEnvelope.style.opacity = '';
+  tween(actEnvelope, { opacity: 0, duration: 1.2,
+    onComplete: () => actEnvelope.classList.add('hidden') });
 
-  /* galaxy reveal */
   galaxyGroup.visible = true;
   galaxyGroup.position.set(0, 0, -1400);
   galaxyGroup.scale.setScalar(0.01);
@@ -563,18 +493,15 @@ async function startJourney() {
   shake(2);
   await wait(3000);
 
-  /* ===== ACT 3: TERMINAL ===== */
-  phase = 'terminal';
-
+  /* ===== ACT 3: CONTROL PANEL ===== */
   tween(galaxyGroup.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 2.8 });
-  tween(camera.position, {
-    z: 60, duration: 3.2,
-    onComplete: () => { galaxyGroup.visible = false; },
-  });
+  tween(camera.position, { z: 60, duration: 3.2,
+    onComplete: () => { galaxyGroup.visible = false; } });
 
   await wait(1400);
 
   actHighlights.classList.remove('hidden');
+  actHighlights.style.opacity = 1;
   await wait(900);
 
   terminal.classList.remove('hidden');
@@ -592,7 +519,7 @@ async function startJourney() {
   terminal.classList.add('error');
   playBoom();
   shake(4);
-  flashChromatic();
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
   await wait(1000);
 
   await typeText(terminalText, '> retrying...\n', 40);
@@ -609,24 +536,21 @@ async function startJourney() {
   await wait(400);
 
   const youEl = document.createElement('span');
-  youEl.style.cssText =
-    'color:#ff5fa2;text-shadow:0 0 26px #ff5fa2,0 0 52px #ff5fa2;font-weight:700;';
+  youEl.style.cssText = 'color:#ff5fa2;text-shadow:0 0 26px #ff5fa2,0 0 52px #ff5fa2;font-weight:700;';
   youEl.textContent = '\n> MY HIGHLIGHT: ONLY YOU\n';
   terminalText.appendChild(youEl);
   playTone({ freq: 1320, duration: 0.8, type: 'sine', gain: 0.08 });
 
   await wait(1100);
 
-  /* ===== ONLY YOU REVEAL ===== */
-  phase = 'reveal';
-  terminal.classList.add('hidden');        // real display:none
-  youReveal.classList.remove('hidden');    // real display:flex
-
+  const youReveal = $('#you-reveal');
+  terminal.classList.add('hidden');
+  youReveal.classList.remove('hidden');
   playTone({ freq: 1560, duration: 0.5, type: 'sine', gain: 0.1 });
   playTone({ freq: 1040, duration: 0.7, type: 'sine', gain: 0.07 });
   playBoom();
   shake(5);
-  flashChromatic();
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
 
   spawnRing(new THREE.Vector3(0, 0, 0), 0xff5fa2);
   await wait(200);
@@ -637,14 +561,10 @@ async function startJourney() {
   await wait(3400);
 
   /* ===== ACT 4: TUNNEL ===== */
-  phase = 'tunnel';
-  actHighlights.style.transition = 'opacity 1.2s ease';
-  actHighlights.style.opacity = '0';
-  await wait(1200);
-  actHighlights.classList.add('hidden');
-  actHighlights.style.opacity = '';
+  tween(actHighlights, { opacity: 0, duration: 1.2,
+    onComplete: () => actHighlights.classList.add('hidden') });
 
-  await wait(400);
+  await wait(600);
 
   tunnel.visible = true;
   tunnelActive = true;
@@ -665,10 +585,12 @@ async function startJourney() {
   await wait(1500);
 
   /* ===== FINALE ===== */
-  phase = 'finale';
   actFinale.classList.remove('hidden');
+  actFinale.style.opacity = 1;
+
   buildSparkles();
-  flashChromatic();
+
+  if (chrom) { chrom.classList.add('flash'); setTimeout(() => chrom.classList.remove('flash'), 700); }
   playBoom();
   shake(6);
 
@@ -706,5 +628,68 @@ async function startJourney() {
   const replayBtn = $('#replay');
   if (replayBtn) replayBtn.addEventListener('click', () => location.reload());
 }
+
+/* ---------- 15. SPARKLES ---------- */
+function buildSparkles() {
+  const container = $('#sparkles');
+  if (!container) return;
+  if (container.dataset.built) return;
+  container.dataset.built = '1';
+  const count = isMobile ? 40 : 90;
+  const colors = ['#fff', '#ffd27a', '#ff5fa2', '#a05fff', '#5fd4ff'];
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('span');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.animationDuration = (6 + Math.random() * 8) + 's';
+    s.style.animationDelay = (Math.random() * 10) + 's';
+    const size = 2 + Math.random() * 3;
+    const c = colors[i % colors.length];
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.background = `radial-gradient(circle, ${c}, transparent 70%)`;
+    s.style.boxShadow = `0 0 ${6 + size * 3}px ${c}`;
+    container.appendChild(s);
+  }
+}
+
+/* ---------- 16. FIREWORKS LOOP ---------- */
+function spawnFireworksLoop() {
+  const colors = [
+    new THREE.Color('#ff5fa2'), new THREE.Color('#a05fff'),
+    new THREE.Color('#5fd4ff'), new THREE.Color('#ffd27a'),
+    new THREE.Color('#ff8fc0'),
+  ];
+
+  let count = 0;
+  const interval = setInterval(() => {
+    const origin = new THREE.Vector3(
+      (Math.random() - 0.5) * 280,
+      (Math.random() - 0.5) * 200 + 50,
+      -80 - Math.random() * 240
+    );
+    spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
+    playBoom();
+    shake(1.4);
+    count++;
+    if (count > 20) clearInterval(interval);
+  }, 480);
+
+  setTimeout(() => {
+    const soft = setInterval(() => {
+      const origin = new THREE.Vector3(
+        (Math.random() - 0.5) * 400,
+        (Math.random() - 0.5) * 260 + 70,
+        -120 - Math.random() * 350
+      );
+      spawnFirework(origin, colors[Math.floor(Math.random() * colors.length)]);
+      if (Math.random() > 0.5) playBoom();
+      if (Math.random() > 0.7) shake(0.8);
+    }, 1100);
+    setTimeout(() => clearInterval(soft), 60000);
+  }, 10000);
+}
+
+/* ---------- 17. HAND JOURNEY TO THE EARLY LISTENER ---------- */
+startJourneyRef = startJourney;
 
 console.log('%c✨ ONLY YOU — click the envelope', 'color:#ff5fa2;font-size:15px;font-weight:bold;');
